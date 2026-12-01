@@ -1,14 +1,18 @@
-// Web Push for NexScript Community.
+// Web Push for NexScript.
 //   GET  /api/push?action=key                         -> { key }  (public VAPID key the browser needs to subscribe)
+//   GET  /api/push?action=daily                       -> Vercel Cron only (Authorization: Bearer CRON_SECRET): sends the daily greeting
 //   POST /api/push { action:'test' }                  -> sends a test notification to the logged-in user
 //   POST /api/push { kind:'post', id }                -> notifies the other members of a channel about a message you just sent
 //   POST /api/push { kind:'friend'|'friend_accept', id } -> friend request / accepted
+//   POST /api/push { kind:'script', id }              -> owner/developer only: tells the author their script was approved/rejected
 // Needs: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:...), SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
+// Daily greeting also needs: CRON_SECRET (any long random string; Vercel Cron sends it automatically) and supabase-push-daily.sql.
 const G = require('../lib/guard.js');
 
 const SB = process.env.SUPABASE_URL, SRK = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const PUB = process.env.VAPID_PUBLIC_KEY, PRIV = process.env.VAPID_PRIVATE_KEY;
 const SUBJECT = process.env.VAPID_SUBJECT || 'mailto:admin@nexscript-official.vercel.app';
+const CRON_SECRET = process.env.CRON_SECRET || '';
 
 let wp = null;
 function webpush() {
@@ -32,6 +36,7 @@ async function db(path, opt) {
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '\u2026' : s; };
 const chunks = (a, n) => { const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; };
 const UUID = /^[0-9a-f-]{36}$/i;
+const SCRIPT_ID = /^[0-9A-Za-z_-]{1,64}$/;
 
 // only our own storage may supply pictures for notifications
 const ownPicture = u => (typeof u === 'string' && SB && u.indexOf(SB + '/storage/') === 0) ? u : undefined;
@@ -39,21 +44,26 @@ async function senderPicture(userId) {
   try { const r = await db('profiles?user_id=eq.' + userId + '&select=avatar_url'); return ownPicture(r && r[0] && r[0].avatar_url); } catch (e) { return undefined; }
 }
 
-async function sendTo(userIds, payload) {
-  const ids = Array.from(new Set(userIds)).filter(x => UUID.test(x));
-  if (!ids.length) return { sent: 0, total: 0 };
+// loads the push subscriptions of some users. "lang" only exists after supabase-push-daily.sql, so fall back without it.
+async function loadSubs(ids) {
   let subs = [];
   for (const part of chunks(ids, 40)) {
-    const rows = await db('push_subs?user_id=in.(' + part.join(',') + ')&select=id,user_id,endpoint,p256dh,auth');
+    const q = 'push_subs?user_id=in.(' + part.join(',') + ')&select=id,user_id,endpoint,p256dh,auth';
+    let rows;
+    try { rows = await db(q + ',lang'); } catch (e) { rows = await db(q); }
     subs = subs.concat(rows || []);
   }
+  return subs;
+}
+
+// sends one payload per subscription; mk(sub) builds the payload (so it can depend on the language of that device)
+async function deliver(subs, mk, ttl, par) {
   const lib = webpush();
-  const body = JSON.stringify(payload);
   let sent = 0;
-  for (const part of chunks(subs, 20)) {
+  for (const part of chunks(subs, par || 20)) {
     await Promise.all(part.map(async s => {
       try {
-        await lib.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, body, { TTL: 3600, urgency: 'normal' });
+        await lib.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(mk(s)), { TTL: ttl || 3600, urgency: 'normal' });
         sent++;
       } catch (e) {
         if (e && (e.statusCode === 404 || e.statusCode === 410)) { try { await db('push_subs?id=eq.' + s.id, { method: 'DELETE' }); } catch (x) { /* ignore */ } }
@@ -61,6 +71,14 @@ async function sendTo(userIds, payload) {
       }
     }));
   }
+  return sent;
+}
+
+async function sendTo(userIds, payload) {
+  const ids = Array.from(new Set(userIds)).filter(x => UUID.test(x));
+  if (!ids.length) return { sent: 0, total: 0 };
+  const subs = await loadSubs(ids);
+  const sent = await deliver(subs, () => payload);
   return { sent, total: subs.length };
 }
 
@@ -123,11 +141,98 @@ async function notifyFriend(user, id, kind) {
   return { sent: 0 };
 }
 
+// ---------- script approved / rejected: the owner or a developer taps Approve/Reject in Review, the app then calls this ----------
+// The language of each device comes from push_subs.lang (the app saves it); devices without it get Indonesian.
+const SCRIPT_TXT = {
+  approved: {
+    en: n => ({ title: 'Script approved', body: '"' + n + '" is now live in Community Scripts.' }),
+    id: n => ({ title: 'Script disetujui', body: '"' + n + '" sudah tayang di Script Komunitas.' }),
+  },
+  rejected: {
+    en: n => ({ title: 'Script rejected', body: '"' + n + '" was not approved.' }),
+    id: n => ({ title: 'Script ditolak', body: '"' + n + '" tidak disetujui.' }),
+  },
+};
+async function notifyScript(user, rawId) {
+  const id = String(rawId == null ? '' : rawId);
+  if (!SCRIPT_ID.test(id)) return { sent: 0, error: 'bad id' };
+  const me = await db('profiles?user_id=eq.' + user.id + '&select=role');
+  const role = me && me[0] && me[0].role;
+  if (role !== 'owner' && role !== 'developer') return { sent: 0, error: 'not allowed' };
+  const rows = await db('user_scripts?id=eq.' + encodeURIComponent(id) + '&select=id,user_id,name,status');
+  const s = rows && rows[0];
+  if (!s || !UUID.test(String(s.user_id || '')) || !SCRIPT_TXT[s.status]) return { sent: 0 };
+  const name = clip(s.name, 60);
+  const subs = await loadSubs([s.user_id]);
+  const T = SCRIPT_TXT[s.status];
+  const sent = await deliver(subs, sub => {
+    const t = (sub.lang === 'en' ? T.en : T.id)(name);
+    return { title: t.title, body: t.body, line: t.body, tag: 'sc:' + s.id, url: '/myscripts' };
+  });
+  return { sent, total: subs.length };
+}
+
+// ---------- daily greeting (Vercel Cron, once a day) ----------
+const DAILY = [
+  { en: ['Good morning, {n}!', 'New scripts are waiting. Come take a look.'], id: ['Selamat pagi, {n}!', 'Ada script baru yang menunggu. Yuk lihat.'] },
+  { en: ['Hey {n}, ready to hunt?', 'Fresh Roblox scripts just landed on NexScript.'], id: ['Hai {n}, siap berburu?', 'Script Roblox terbaru baru saja masuk di NexScript.'] },
+  { en: ['Rise and shine, {n}!', 'Check what is trending today.'], id: ['Semangat pagi, {n}!', 'Cek apa yang lagi trending hari ini.'] },
+  { en: ['Hi {n}!', 'Your daily dose of scripts is ready.'], id: ['Hai {n}!', 'Jatah script harianmu sudah siap.'] },
+  { en: ['Good day, {n}!', 'Do not forget your daily spin and quests.'], id: ['Selamat pagi, {n}!', 'Jangan lupa putar harian dan misi hari ini.'] },
+  { en: ['Morning, {n}!', 'Find a script for your favorite game today.'], id: ['Pagi, {n}!', 'Cari script buat game favoritmu hari ini.'] },
+  { en: ['Hello {n}!', 'Keep your streak going. Open NexScript today.'], id: ['Halo {n}!', 'Jaga streak-mu. Buka NexScript hari ini.'] },
+  { en: ['Hey {n}, new day, new scripts!', 'See what is new.'], id: ['Hei {n}, hari baru, script baru!', 'Lihat apa yang baru.'] },
+  { en: ['Good morning, {n}!', 'Ask Nexa anything about Roblox scripting.'], id: ['Selamat pagi, {n}!', 'Tanya Nexa apa saja soal scripting Roblox.'] },
+  { en: ['Hi {n}, we missed you!', 'Drop by and see what the community shared.'], id: ['Hai {n}, kangen nih!', 'Mampir dan lihat apa yang dibagikan komunitas.'] },
+];
+
+async function runDaily() {
+  if (!PUB || !PRIV || !SB || !SRK) return { error: 'not_configured' };
+  // people who switched the greeting off. If this fails the SQL was not run yet: send nothing rather than ignore their choice.
+  let off;
+  try { off = await db('profiles?daily_push=eq.false&select=user_id&limit=5000'); } catch (e) { return { error: 'run supabase-push-daily.sql first' }; }
+  const skip = new Set((off || []).map(r => r.user_id));
+  const CAP = 3000;
+  let subs = [];
+  for (let from = 0; from < CAP; from += 1000) {
+    const q = 'push_subs?select=id,user_id,endpoint,p256dh,auth&order=id.asc&limit=1000&offset=' + from;
+    let rows;
+    try { rows = await db(q.replace('auth&', 'auth,lang&')); } catch (e) { rows = await db(q); }
+    rows = rows || [];
+    subs = subs.concat(rows.filter(r => !skip.has(r.user_id)));
+    if (rows.length < 1000) break;
+  }
+  const uids = Array.from(new Set(subs.map(s => s.user_id)));
+  const names = {};
+  for (const part of chunks(uids, 40)) {
+    try {
+      const rows = await db('profiles?user_id=in.(' + part.join(',') + ')&select=user_id,username,display_name');
+      (rows || []).forEach(r => { names[r.user_id] = r.display_name || r.username; });
+    } catch (e) { /* greet without a name */ }
+  }
+  const pick = DAILY[Math.floor(Math.random() * DAILY.length)];
+  const sent = await deliver(subs, s => {
+    const lang = s.lang === 'en' ? 'en' : 'id';
+    const nm = clip(names[s.user_id], 24) || (lang === 'en' ? 'friend' : 'teman');
+    const m = pick[lang];
+    return { title: m[0].replace('{n}', nm), body: m[1], line: m[1], tag: 'daily', url: '/' };
+  }, 21600, 50);
+  return { sent, total: subs.length };
+}
+
 module.exports = async function handler(req, res) {
   const originOk = G.cors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method === 'GET') {
-    if (req.query && req.query.action === 'key') return res.status(200).json({ key: PUB || null });
+    const act = req.query && req.query.action;
+    if (act === 'key') return res.status(200).json({ key: PUB || null });
+    if (act === 'daily') {
+      // only Vercel Cron may call this: it sends "Authorization: Bearer <CRON_SECRET>"
+      if (!CRON_SECRET) return res.status(503).json({ error: 'CRON_SECRET is not set.' });
+      if (String(req.headers.authorization || '') !== 'Bearer ' + CRON_SECRET) return res.status(401).json({ error: 'Unauthorized' });
+      try { return res.status(200).json(await runDaily()); }
+      catch (e) { console.error('[push daily]', e && e.message); return res.status(500).json({ error: 'Daily run failed.' }); }
+    }
     return res.status(404).json({ error: 'Not found' });
   }
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -143,6 +248,7 @@ module.exports = async function handler(req, res) {
     if (b.action === 'test') return res.status(200).json(await sendTo([user.id], { title: 'NexScript', body: 'Notifications are working.', tag: 'test', url: '/#/community' }));
     if (b.kind === 'post') return res.status(200).json(await notifyPost(user, Number(b.id)));
     if (b.kind === 'friend' || b.kind === 'friend_accept') return res.status(200).json(await notifyFriend(user, Number(b.id), b.kind));
+    if (b.kind === 'script') return res.status(200).json(await notifyScript(user, b.id));
     return res.status(400).json({ error: 'Bad request' });
   } catch (e) {
     console.error('[push]', e && e.message);
