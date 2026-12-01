@@ -8,9 +8,12 @@
     "api/game.js": { "includeFiles": "index.html" },
     "api/scripts.js": { "includeFiles": "{dist/index.html,index.html}", "maxDuration": 15 },
     "api/ai-chat.js": { "maxDuration": 30 },
-    "api/push.js": { "maxDuration": 20 },
+    "api/push.js": { "maxDuration": 30 },
     "api/ice.js": { "maxDuration": 10 }
   },
+  "crons": [
+    { "path": "/api/push?action=daily", "schedule": "0 1 * * *" }
+  ],
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/s/:game/script/:slug", "destination": "/api/script/:slug?game=:game" },
