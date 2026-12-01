@@ -46,6 +46,13 @@ module.exports = async function handler(req, res) {
   const str = (v) => (typeof v === 'string' ? v.trim() : '');
   const name = str(body.name), info = str(body.info), description = str(body.description), script = str(body.script);
   const author = str(body.author).slice(0, 30) || 'Anonymous';
+  // optional cover image: only a file this user uploaded to our own public storage bucket is accepted
+  let coverUrl = null;
+  const cover = str(body.cover);
+  if (cover) {
+    const prefix = `${SUPABASE_URL}/storage/v1/object/public/script-covers/${user.id}/`;
+    if (cover.length <= 300 && cover.startsWith(prefix) && /^[A-Za-z0-9_.\-]+$/.test(cover.slice(prefix.length))) coverUrl = cover;
+  }
   if (name.length < 3 || name.length > 80) return res.status(400).json({ error: 'Name must be 3-80 characters.' });
   if (info.length < 1 || info.length > 120) return res.status(400).json({ error: 'Information must be 1-120 characters.' });
   if (description.length > 1000) return res.status(400).json({ error: 'Description is too long (max 1000).' });
@@ -89,12 +96,12 @@ module.exports = async function handler(req, res) {
     if (prow[0] && (prow[0].role === 'owner' || prow[0].role === 'developer') && !flags.length) status = 'approved';
   } catch { /* keep pending */ }
 
-  // 5) save
+  // 5) save (if the cover_url column does not exist yet, save without the cover instead of failing)
+  const row = { user_id: user.id, name, info, description, script, author, status, flags: flags.join(',') || null };
+  const insert = (r) => fetch(`${SUPABASE_URL}/rest/v1/user_scripts`, { method: 'POST', headers: { ...sbHeaders, Prefer: 'return=minimal' }, body: JSON.stringify(r) });
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/user_scripts`, {
-      method: 'POST', headers: { ...sbHeaders, Prefer: 'return=minimal' },
-      body: JSON.stringify({ user_id: user.id, name, info, description, script, author, status, flags: flags.join(',') || null }),
-    });
+    let r = await insert(coverUrl ? { ...row, cover_url: coverUrl } : row);
+    if (!r.ok && coverUrl) r = await insert(row);
     if (!r.ok) return res.status(502).json({ error: 'Could not save the script.' });
   } catch { return res.status(502).json({ error: 'Could not save the script.' }); }
 
