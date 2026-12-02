@@ -1,12 +1,12 @@
 // Web Push for NexScript.
 //   GET  /api/push?action=key                         -> { key }  (public VAPID key the browser needs to subscribe)
-//   GET  /api/push?action=daily                       -> Vercel Cron only (Authorization: Bearer CRON_SECRET): sends the daily greeting
+//   GET  /api/push?action=daily&slot=am|pm            -> outside scheduler only (Authorization: Bearer CRON_SECRET): sends the morning or afternoon greeting
 //   POST /api/push { action:'test' }                  -> sends a test notification to the logged-in user
 //   POST /api/push { kind:'post', id }                -> notifies the other members of a channel about a message you just sent
 //   POST /api/push { kind:'friend'|'friend_accept', id } -> friend request / accepted
 //   POST /api/push { kind:'script', id }              -> owner/developer only: tells the author their script was approved/rejected
 // Needs: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:...), SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
-// Daily greeting also needs: CRON_SECRET (any long random string; Vercel Cron sends it automatically) and supabase-push-daily.sql.
+// Daily greeting also needs: CRON_SECRET (any long random string, also put in the Authorization header of the scheduler job) and supabase-push-daily.sql.
 const G = require('../lib/guard.js');
 
 const SB = process.env.SUPABASE_URL, SRK = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -57,13 +57,13 @@ async function loadSubs(ids) {
 }
 
 // sends one payload per subscription; mk(sub) builds the payload (so it can depend on the language of that device)
-async function deliver(subs, mk, ttl, par) {
+async function deliver(subs, mk, ttl, par, urgency) {
   const lib = webpush();
   let sent = 0;
   for (const part of chunks(subs, par || 20)) {
     await Promise.all(part.map(async s => {
       try {
-        await lib.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(mk(s)), { TTL: ttl || 3600, urgency: 'normal' });
+        await lib.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(mk(s)), { TTL: ttl || 3600, urgency: urgency || 'normal' });
         sent++;
       } catch (e) {
         if (e && (e.statusCode === 404 || e.statusCode === 410)) { try { await db('push_subs?id=eq.' + s.id, { method: 'DELETE' }); } catch (x) { /* ignore */ } }
@@ -172,21 +172,53 @@ async function notifyScript(user, rawId) {
   return { sent, total: subs.length };
 }
 
-// ---------- daily greeting (Vercel Cron, once a day) ----------
-const DAILY = [
-  { en: ['Good morning, {n}!', 'New scripts are waiting. Come take a look.'], id: ['Selamat pagi, {n}!', 'Ada script baru yang menunggu. Yuk lihat.'] },
-  { en: ['Hey {n}, ready to hunt?', 'Fresh Roblox scripts just landed on NexScript.'], id: ['Hai {n}, siap berburu?', 'Script Roblox terbaru baru saja masuk di NexScript.'] },
-  { en: ['Rise and shine, {n}!', 'Check what is trending today.'], id: ['Semangat pagi, {n}!', 'Cek apa yang lagi trending hari ini.'] },
-  { en: ['Hi {n}!', 'Your daily dose of scripts is ready.'], id: ['Hai {n}!', 'Jatah script harianmu sudah siap.'] },
-  { en: ['Good day, {n}!', 'Do not forget your daily spin and quests.'], id: ['Selamat pagi, {n}!', 'Jangan lupa putar harian dan misi hari ini.'] },
-  { en: ['Morning, {n}!', 'Find a script for your favorite game today.'], id: ['Pagi, {n}!', 'Cari script buat game favoritmu hari ini.'] },
-  { en: ['Hello {n}!', 'Keep your streak going. Open NexScript today.'], id: ['Halo {n}!', 'Jaga streak-mu. Buka NexScript hari ini.'] },
-  { en: ['Hey {n}, new day, new scripts!', 'See what is new.'], id: ['Hei {n}, hari baru, script baru!', 'Lihat apa yang baru.'] },
-  { en: ['Good morning, {n}!', 'Ask Nexa anything about Roblox scripting.'], id: ['Selamat pagi, {n}!', 'Tanya Nexa apa saja soal scripting Roblox.'] },
-  { en: ['Hi {n}, we missed you!', 'Drop by and see what the community shared.'], id: ['Hai {n}, kangen nih!', 'Mampir dan lihat apa yang dibagikan komunitas.'] },
-];
+// ---------- daily greetings: slot "am" (morning) and "pm" (afternoon) ----------
+// Called by an outside scheduler (cron-job.org): GET /api/push?action=daily&slot=am|pm with "Authorization: Bearer <CRON_SECRET>".
+// Each device gets a random message from the pool of that slot. {n} = the person's name.
+const DAILY = {
+  am: [
+    { en: ['Good morning, {n}!', 'New scripts are waiting. Come take a look.'], id: ['Selamat pagi, {n}!', 'Ada script baru yang menunggu. Yuk lihat.'] },
+    { en: ['Hey {n}, ready to hunt?', 'Fresh Roblox scripts just landed on NexScript.'], id: ['Hai {n}, siap berburu?', 'Script Roblox terbaru baru saja masuk di NexScript.'] },
+    { en: ['Rise and shine, {n}!', 'Check what is trending today.'], id: ['Semangat pagi, {n}!', 'Cek apa yang lagi trending hari ini.'] },
+    { en: ['Hi {n}!', 'Your daily dose of scripts is ready.'], id: ['Hai {n}!', 'Jatah script harianmu sudah siap.'] },
+    { en: ['Good day, {n}!', 'Do not forget your daily spin and quests.'], id: ['Selamat pagi, {n}!', 'Jangan lupa putar harian dan misi hari ini.'] },
+    { en: ['Morning, {n}!', 'Find a script for your favorite game today.'], id: ['Pagi, {n}!', 'Cari script buat game favoritmu hari ini.'] },
+    { en: ['Hello {n}!', 'Keep your streak going. Open NexScript today.'], id: ['Halo {n}!', 'Jaga streak-mu. Buka NexScript hari ini.'] },
+    { en: ['Hey {n}, new day, new scripts!', 'See what is new.'], id: ['Hei {n}, hari baru, script baru!', 'Lihat apa yang baru.'] },
+    { en: ['Good morning, {n}!', 'Ask Nexa anything about Roblox scripting.'], id: ['Selamat pagi, {n}!', 'Tanya Nexa apa saja soal scripting Roblox.'] },
+    { en: ['Hi {n}, we missed you!', 'Drop by and see what the community shared.'], id: ['Hai {n}, kangen nih!', 'Mampir dan lihat apa yang dibagikan komunitas.'] },
+    { en: ['Morning, {n}! Big day?', 'Start it right with a fresh script.'], id: ['Pagi, {n}! Siap hari ini?', 'Mulai hari dengan script baru.'] },
+    { en: ['Hey {n}, coffee and scripts?', 'Your morning mix is ready.'], id: ['Hei {n}, kopi sama script?', 'Paket pagimu sudah siap.'] },
+    { en: ['Wake up, {n}!', 'Trending scripts changed overnight.'], id: ['Bangun, {n}!', 'Script trending berubah semalam.'] },
+    { en: ['Good morning, {n}!', 'Any script you want to try today?'], id: ['Selamat pagi, {n}!', 'Ada script yang mau kamu coba hari ini?'] },
+    { en: ['New day, {n}!', 'Claim your daily rewards before you forget.'], id: ['Hari baru, {n}!', 'Ambil hadiah harianmu sebelum lupa.'] },
+    { en: ['Hey {n}!', 'Someone may have shared a cool script overnight.'], id: ['Hei {n}!', 'Mungkin ada yang bagi script keren semalam.'] },
+    { en: ['Good morning, {n}!', 'Try the daily quiz and earn some XP.'], id: ['Selamat pagi, {n}!', 'Coba kuis harian dan kumpulkan XP.'] },
+    { en: ['Rise up, {n}!', 'Your favorites are one tap away.'], id: ['Bangun yuk, {n}!', 'Favoritmu cuma sekali ketuk.'] },
+    { en: ['Hello {n}!', 'Look for something new before the day gets busy.'], id: ['Halo {n}!', 'Cari yang baru sebelum hari makin sibuk.'] },
+    { en: ['Morning {n}!', 'Nexa is ready to help with your scripts.'], id: ['Pagi {n}!', 'Nexa siap bantu soal script-mu.'] },
+  ],
+  pm: [
+    { en: ['Hey, {n}, check this out!', 'Fresh scripts just dropped on NexScript.'], id: ['Hey, {n}, coba lihat ini!', 'Script baru baru saja masuk di NexScript.'] },
+    { en: ['Psst {n}!', 'Something new is trending right now.'], id: ['Psst {n}!', 'Ada yang baru lagi trending sekarang.'] },
+    { en: ['Afternoon, {n}!', 'Take a break and browse some scripts.'], id: ['Sore, {n}!', 'Istirahat dulu, yuk cari script.'] },
+    { en: ['{n}, you around?', 'Come see what the community posted.'], id: ['{n}, lagi senggang?', 'Lihat apa yang dibagikan komunitas.'] },
+    { en: ['Hey {n}, found something cool', 'Open NexScript and take a look.'], id: ['Hei {n}, nemu yang keren nih', 'Buka NexScript dan lihat.'] },
+    { en: ['Still looking for a script, {n}?', 'Search for your favorite game now.'], id: ['Masih cari script, {n}?', 'Cari game favoritmu sekarang.'] },
+    { en: ['Quick one, {n}!', 'Your daily spin is waiting.'], id: ['Sebentar aja, {n}!', 'Putaran harianmu menunggu.'] },
+    { en: ['Hi {n}!', 'Ask Nexa to find a script for you.'], id: ['Hai {n}!', 'Minta Nexa carikan script buatmu.'] },
+    { en: ['Hey {n}, do not miss out!', 'New scripts are added every day.'], id: ['Hei {n}, jangan sampai kelewatan!', 'Script baru ditambah tiap hari.'] },
+    { en: ['Good afternoon, {n}!', 'Time for a quick quiz and some XP?'], id: ['Selamat sore, {n}!', 'Waktunya kuis singkat dan XP?'] },
+    { en: ['{n}, got a free minute?', 'Check the scripts that are popular today.'], id: ['{n}, ada waktu luang?', 'Cek script yang lagi populer hari ini.'] },
+    { en: ['Hey {n}!', 'Share your own script with the community.'], id: ['Hei {n}!', 'Bagikan script buatanmu ke komunitas.'] },
+    { en: ['Hello {n}!', 'Your friends might be online in Community.'], id: ['Halo {n}!', 'Teman-temanmu mungkin lagi online di Komunitas.'] },
+    { en: ['Check this out, {n}!', 'A verified script is waiting for you.'], id: ['Lihat ini, {n}!', 'Ada script verified yang menunggumu.'] },
+    { en: ['Evening plans, {n}?', 'Find a script for your next game session.'], id: ['Rencana malam, {n}?', 'Cari script buat sesi main berikutnya.'] },
+  ],
+};
 
-async function runDaily() {
+async function runDaily(slot) {
+  slot = slot === 'pm' ? 'pm' : 'am';
   if (!PUB || !PRIV || !SB || !SRK) return { error: 'not_configured' };
   // people who switched the greeting off. If this fails the SQL was not run yet: send nothing rather than ignore their choice.
   let off;
@@ -210,14 +242,17 @@ async function runDaily() {
       (rows || []).forEach(r => { names[r.user_id] = r.display_name || r.username; });
     } catch (e) { /* greet without a name */ }
   }
-  const pick = DAILY[Math.floor(Math.random() * DAILY.length)];
+  const pool = DAILY[slot];
+  // a different tag every day and slot, so yesterday's greeting never piles up with today's
+  const day = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10).replace(/-/g, '');
+  const tag = 'daily-' + slot + '-' + day;
   const sent = await deliver(subs, s => {
     const lang = s.lang === 'en' ? 'en' : 'id';
     const nm = clip(names[s.user_id], 24) || (lang === 'en' ? 'friend' : 'teman');
-    const m = pick[lang];
-    return { title: m[0].replace('{n}', nm), body: m[1], line: m[1], tag: 'daily', url: '/' };
-  }, 21600, 50);
-  return { sent, total: subs.length };
+    const m = pool[Math.floor(Math.random() * pool.length)][lang];
+    return { title: m[0].replace('{n}', nm), body: m[1], line: m[1], tag, url: '/' };
+  }, 21600, 50, 'high');
+  return { slot, sent, total: subs.length };
 }
 
 module.exports = async function handler(req, res) {
@@ -227,10 +262,10 @@ module.exports = async function handler(req, res) {
     const act = req.query && req.query.action;
     if (act === 'key') return res.status(200).json({ key: PUB || null });
     if (act === 'daily') {
-      // only Vercel Cron may call this: it sends "Authorization: Bearer <CRON_SECRET>"
+      // only the scheduler may call this: it sends "Authorization: Bearer <CRON_SECRET>"
       if (!CRON_SECRET) return res.status(503).json({ error: 'CRON_SECRET is not set.' });
       if (String(req.headers.authorization || '') !== 'Bearer ' + CRON_SECRET) return res.status(401).json({ error: 'Unauthorized' });
-      try { return res.status(200).json(await runDaily()); }
+      try { return res.status(200).json(await runDaily(req.query && req.query.slot)); }
       catch (e) { console.error('[push daily]', e && e.message); return res.status(500).json({ error: 'Daily run failed.' }); }
     }
     return res.status(404).json({ error: 'Not found' });
