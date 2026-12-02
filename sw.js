@@ -3,6 +3,10 @@
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
+// Greetings, "script approved/rejected" and the test message always show as a normal notification and stay there,
+// even when the site is open. Chat messages keep the old behavior (in-page toast while you are looking at the site).
+const STICKY = /^(daily|sc:|test)/;
+
 self.addEventListener('push', event => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { title: 'NexScript', body: event.data ? event.data.text() : '' }; }
@@ -10,6 +14,7 @@ self.addEventListener('push', event => {
     const title = d.title || 'NexScript';
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const visible = wins.filter(w => w.visibilityState === 'visible' && w.focused);
+    const sticky = STICKY.test(String(d.tag || ''));
 
     // gather the earlier unread lines of this conversation
     let lines = d.line || d.body ? [d.line || d.body] : [];
@@ -32,7 +37,7 @@ self.addEventListener('push', event => {
     };
     const shown = lines.length > 1 ? title + ' (' + lines.length + ')' : title;
 
-    if (visible.length) {
+    if (visible.length && !sticky) {
       // the person is looking at the site: show an in-page toast instead of a system popup
       visible.forEach(w => w.postMessage({ type: 'push', data: d }));
       // browsers require every push to show something, so show it silently and close it right away
