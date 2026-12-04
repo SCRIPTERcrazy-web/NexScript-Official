@@ -26,7 +26,8 @@ self.addEventListener('push', event => {
 
     const opts = {
       body: lines.join('\n'),
-      icon: d.icon || '/android-chrome-192x192.png',
+      // nx-notif-192.png = the logo cropped tighter so it looks bigger; badge-96.png = white logo on transparent (status bar)
+      icon: d.icon || '/nx-notif-192.png',
       badge: '/badge-96.png',
       image: d.image || undefined,
       tag: d.tag || undefined,
