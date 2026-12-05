@@ -109,6 +109,8 @@ button[style*="3b82f6"]::after{content:'';position:absolute;inset:0;pointer-even
 aside .border-blue-400{animation:navGlow 3s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.aurora,.sstar,.glow-card,.mesh,.sheen::after,button[style*="3b82f6"]::after,aside .border-blue-400{animation:none}}
 body>.grid-bg,body>.orb,body>.aurora,body>.particle,body>.sstar{pointer-events:none!important}
+/* long words wrap anywhere so one huge message can never widen the screen */
+.break-words{overflow-wrap:anywhere!important}
 html.lite .orb,html.lite .aurora,html.lite .sstar,html.lite .particle,html.lite .nxfx-css,html.lite .petal,html.lite .shoot,html.lite .streak{display:none!important}
 html.lite .glass,html.lite .card,html.lite .cx-card,html.lite .glow-card{box-shadow:none!important}
 html.lite *{will-change:auto!important;text-shadow:none!important}
@@ -2130,7 +2132,7 @@ function loadYT(){
   return ytPromise;
 }
 const sameSt=(a,b)=>(a.list||a.id)===(b.list||b.id);
-function MusicPlayer({kick,toast}){
+function MusicPlayer({kick,toast,lift}){
   const [open,setOpen]=useState(false);const [playing,setPlaying]=useState(false);
   const [vol,setVol]=useState(()=>store.get('music_vol',35));
   const [custom,setCustom]=useState(()=>store.get('music_custom',[]));
@@ -2178,7 +2180,7 @@ function MusicPlayer({kick,toast}){
   const removeCustom=st=>{const nc=custom.filter(c=>!sameSt(c,st));setCustom(nc);store.set('music_custom',nc)};
   const all=[...STATIONS,...custom];
   useEffect(()=>{const h=()=>{try{if(cur.gen)Music.stop();else if(pl.current&&ready.current)pl.current.pauseVideo()}catch(e){}setPlaying(false)};window.addEventListener('nx-pause-music',h);return()=>window.removeEventListener('nx-pause-music',h)},[cur]);
-  return <div className="fixed bottom-20 md:bottom-4 left-4 md:left-[17rem] z-30 flex flex-col items-start gap-2 pointer-events-none">
+  return <div className={'fixed '+(lift?'bottom-[150px]':'bottom-20')+' md:bottom-4 left-4 md:left-[17rem] z-30 flex flex-col items-start gap-2 pointer-events-none'}>
     <div className={'glass rounded-2xl p-3 w-72 max-w-[calc(100vw-2rem)] transition-all duration-300 '+(open?'opacity-100 translate-y-0 pointer-events-auto':'opacity-0 translate-y-4 pointer-events-none')} style={{background:'rgba(10,15,44,.96)'}} aria-hidden={!open}>
       <div ref={box} className="yt-box w-full rounded-lg overflow-hidden" style={{aspectRatio:'16/9',...artBg('chill music')}}/>
       <p className="text-xs text-slate-300 mt-2 truncate">{title?tr('Now playing')+': '+title:cur.name}</p>
@@ -3090,13 +3092,13 @@ function CmChat({user,profile,channel,title,subtitle,members,canMod,isDm,toast,m
   const myName=(profile&&profile.username)||'';
   const vis=posts.filter(p=>!blocked.has(p.user_id));
 
-  return <div className="flex flex-col min-h-0 flex-1">
+  return <div className="flex flex-col min-h-0 min-w-0 flex-1">
     <div className="flex items-center gap-2 px-3 py-2.5 border-b border-white/10">
       {onBack&&<button onClick={onBack} aria-label={tr('Back')} className="md:hidden p-2 -ml-1 text-slate-300"><Ic n="back" s={20}/></button>}
       <span className="min-w-0 flex-1"><span className="hd text-white font-bold block truncate">{title}</span>{subtitle&&<span className="text-[11px] text-slate-400 block truncate">{subtitle}</span>}</span>
       {onMembers&&<button onClick={onMembers} aria-label={tr('Members')} className="hidden lg:flex p-2 rounded-lg glass text-slate-300"><Ic n="users" s={16}/></button>}
     </div>
-    <div ref={listRef} onScroll={e=>{const el=e.target;stick.current=el.scrollHeight-el.scrollTop-el.clientHeight<140}} className="flex-1 min-h-0 overflow-y-auto overscroll-contain py-2" aria-live="polite">
+    <div ref={listRef} onScroll={e=>{const el=e.target;stick.current=el.scrollHeight-el.scrollTop-el.clientHeight<140}} className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain py-2" aria-live="polite">
       {more&&<div className="text-center py-2"><button onClick={loadOlder} className="px-4 py-2 rounded-lg glass text-xs">{tr('Load older messages')}</button></div>}
       {loading&&<p className="text-center text-slate-500 text-sm pt-8">{tr('Loading more scripts...')}</p>}
       {!loading&&posts.length===0&&<p className="text-center text-slate-500 text-sm pt-10 px-6">{tr('No messages yet. Say hi!')}</p>}
@@ -4975,11 +4977,11 @@ function App(){
     {tour&&<WelcomeTour onClose={closeTour}/>}
     {dlPop&&!tour&&view!=='download'&&<DownloadPopup onClose={()=>setDlPop(false)} onGo={()=>{setDlPop(false);go('download')}} onNever={()=>{store.set('nx_dl_never',true);setDlPop(false)}}/>}
     {user&&<SecurityGate user={user} profile={profile} toast={toast}/>}
-    {view!=='ai'&&!open&&<NexaDock ctx={detail?{script:true,view}:{view,q:dq}} name={profile&&profile.username} onAsk={askNexa}/>}
+    {view!=='ai'&&view!=='community'&&view!=='chat'&&!open&&<NexaDock ctx={detail?{script:true,view}:{view,q:dq}} name={profile&&profile.username} onAsk={askNexa}/>}
     <Confetti k={burst}/>
     <BottomNav view={view} go={go} onMenu={()=>setOpen(true)}/>
     <ScrollTop/>
-    <MusicPlayer kick={musicKick} toast={toast}/>
+    <MusicPlayer kick={musicKick} toast={toast} lift={view==='community'||view==='chat'}/>
     {authReady&&!user&&!introSeen&&<Intro lang={lang} onLang={changeLang} onChoice={introDone}/>}
     {user&&profile&&showAvatar&&<AvatarModal user={user} profile={profile} onSaved={q=>setProfile(q)} onClose={()=>setShowAvatar(false)}/>}
     {user&&profileState==='missing'&&<UsernameModal user={user} onSaved={p=>{setProfile(p);setProfileState('ready')}}/>}
