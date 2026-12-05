@@ -7,6 +7,7 @@
 //   POST /api/push { kind:'script', id }              -> owner/developer only: tells the author their script was approved/rejected
 // Needs: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:...), SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 // Daily greeting also needs: CRON_SECRET (any long random string, also put in the Authorization header of the scheduler job) and supabase-push-daily.sql.
+// Blocked people: people who blocked the sender get no push for that message (needs supabase-blocks.sql; without it nothing is filtered).
 const G = require('../lib/guard.js');
 
 const SB = process.env.SUPABASE_URL, SRK = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -82,6 +83,14 @@ async function sendTo(userIds, payload) {
   return { sent, total: subs.length };
 }
 
+// ids of the people who blocked this sender (empty if supabase-blocks.sql was not run)
+async function blockersOf(senderId) {
+  try {
+    const rows = await db('user_blocks?blocked_id=eq.' + senderId + '&select=user_id&limit=1000');
+    return new Set((rows || []).map(r => r.user_id));
+  } catch (e) { return new Set(); }
+}
+
 async function notifyPost(user, id) {
   if (!Number.isInteger(id) || id <= 0) return { sent: 0, error: 'bad id' };
   const posts = await db('chat_posts?id=eq.' + id + '&select=id,channel_id,user_id,author,display_name,kind,body,media_path,created_at');
@@ -94,6 +103,7 @@ async function notifyPost(user, id) {
   const sps = await db('chat_spaces?id=eq.' + ch.space_id + '&select=id,name,kind');
   const sp = sps && sps[0]; if (!sp) return { sent: 0 };
   const members = (await db('chat_members?space_id=eq.' + sp.id + '&select=user_id,notify&limit=500')) || [];
+  const blockers = await blockersOf(user.id);
 
   // who was @mentioned
   const names = Array.from(new Set((String(post.body || '').match(/@[A-Za-z0-9_]{3,20}/g) || []).map(x => x.slice(1)))).slice(0, 10);
@@ -105,7 +115,7 @@ async function notifyPost(user, id) {
 
   const to = [], toMention = [];
   members.forEach(m => {
-    if (m.user_id === user.id || m.notify === 'none') return;
+    if (m.user_id === user.id || m.notify === 'none' || blockers.has(m.user_id)) return;
     const hit = mentioned.has(m.user_id);
     if (m.notify === 'mentions' && !hit) return;
     (hit ? toMention : to).push(m.user_id);
@@ -133,9 +143,11 @@ async function notifyFriend(user, id, kind) {
   const icon = ownPicture(me && me[0] && me[0].avatar_url);
   const name = (me && me[0] && (me[0].display_name || me[0].username)) || 'Someone';
   if (kind === 'friend' && f.requester === user.id && f.status === 'pending') {
+    if ((await blockersOf(user.id)).has(f.addressee)) return { sent: 0 };
     return sendTo([f.addressee], { title: 'New friend request', body: name + ' wants to be your friend.', tag: 'fr:' + f.id, url: '/#/community', icon });
   }
   if (kind === 'friend_accept' && f.addressee === user.id && f.status === 'accepted') {
+    if ((await blockersOf(user.id)).has(f.requester)) return { sent: 0 };
     return sendTo([f.requester], { title: 'Friend request accepted', body: name + ' is now your friend.', tag: 'fr:' + f.id, url: '/#/community', icon });
   }
   return { sent: 0 };
