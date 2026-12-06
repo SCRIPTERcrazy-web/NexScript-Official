@@ -5,12 +5,19 @@
 //   ?fn=page      halaman menu dengan meta embed (/trending dst)    <- /:view
 //   ?fn=discord   verifikasi Discord sebelum upload                 <- /api/discord-callback
 // Rewrite di vercel.json mengarahkan alamat lama ke sini, jadi index.html tidak perlu diubah.
+// Env opsional baru: SB_DIRECT=1 -> daftar (browse) mengambil langsung dari scriptblox.com/api/script/fetch dulu,
+// proxy hanya dipakai kalau gagal. Bawaan MATI (0). Lihat catatan "NEW" di bawah.
 const fs = require('fs');
 const path = require('path');
 
 const SB_CDN = process.env.SB_CDN || 'https://scriptblox.com';
 const absImage = (url) =>
   url ? (url.startsWith('http') ? url : `${SB_CDN}${url}`) : null;
+// NEW: hanya alamat http(s) yang boleh lewat (untuk keyLink dan sejenisnya)
+const httpUrl = (u) => {
+  try { const x = new URL(String(u || '')); return (x.protocol === 'https:' || x.protocol === 'http:') ? x.href : null; }
+  catch (e) { return null; }
+};
 
 // ═══════════════════════ fn=list (dulu api/all-scripts.js) ═══════════════════════
 async function listHandler(req, res) {
@@ -32,27 +39,76 @@ async function listHandler(req, res) {
   };
 
   // ── Fetch dua sumber paralel ──────────────────────────────────────
-  // parameter browse yang diteruskan apa adanya ke proxy ScriptBlox (/api/fetch)
-  const SB_PASS = ['mode', 'sortBy', 'order', 'verified', 'keyless', 'universal', 'key', 'patched', 'max'];
-  const sbUrl = () => {
-    if (!browse) return `https://scriptblox-proxy-pzq8.vercel.app/api/search?q=${encodeURIComponent(q)}&page=${page}`;
+  // parameter browse yang diteruskan ke ScriptBlox (lewat proxy /api/fetch, atau langsung kalau SB_DIRECT=1)
+  // NEW: placeId (filter game) dan owner (filter pembuat) ikut diteruskan; nilai yang aneh dibuang.
+  const SB_PASS = ['mode', 'sortBy', 'order', 'verified', 'keyless', 'universal', 'key', 'patched', 'max', 'placeId', 'owner'];
+  const SB_OK = {
+    sortBy: /^(views|likeCount|dislikeCount|createdAt|updatedAt)$/,
+    order: /^(asc|desc)$/,
+    placeId: /^\d{1,20}$/,
+    owner: /^[A-Za-z0-9_.-]{1,40}$/,
+  };
+  const sbParams = () => {
     const u = new URLSearchParams({ page: String(page) });
-    for (const k of SB_PASS) if (req.query[k] !== undefined && req.query[k] !== '') u.set(k, String(req.query[k]).slice(0, 20));
-    return `https://scriptblox-proxy-pzq8.vercel.app/api/fetch?${u.toString()}`;
+    for (const k of SB_PASS) {
+      if (req.query[k] === undefined || req.query[k] === '') continue;
+      const v = String(req.query[k]).slice(0, 40);
+      if (SB_OK[k] && !SB_OK[k].test(v)) continue;
+      u.set(k, v);
+    }
+    // NEW: "keyless" bukan parameter resmi ScriptBlox; yang resmi key=0 (tanpa sistem key)
+    if (u.get('keyless') === '1' && !u.has('key')) u.set('key', '0');
+    return u;
+  };
+  const SB_PROXY = 'https://scriptblox-proxy-pzq8.vercel.app';
+  const sbUrl = () => {
+    if (!browse) return `${SB_PROXY}/api/search?q=${encodeURIComponent(q)}&page=${page}`;
+    return `${SB_PROXY}/api/fetch?${sbParams().toString()}`;
+  };
+  // NEW: alamat resmi (hanya dipakai kalau SB_DIRECT=1). "keyless" tidak dikirim karena bukan parameter resmi.
+  const sbDirectUrl = () => {
+    const u = sbParams();
+    u.delete('keyless');
+    return `https://scriptblox.com/api/script/fetch?${u.toString()}`;
+  };
+  // NEW: bentuk data resmi dirapikan supaya sama dengan yang diharapkan aplikasi
+  const fixDirect = (s) => ({
+    ...s,
+    likeCount: s.likeCount || 0,
+    dislikeCount: s.dislikeCount || 0,
+    executes: s.executes || 0,
+    keyless: s.keyless !== undefined ? !!s.keyless : !s.key,
+    image: absImage(s.image) || absImage(s.game && s.game.imageUrl) || null,
+    game: s.game ? { ...s.game, imageUrl: absImage(s.game.imageUrl) } : s.game,
+  });
+
+  const readSB = async (r, direct) => {
+    const j = await r.json();
+    const data = j.result?.scripts || j.scripts || j.data || [];
+    const list = Array.isArray(data) ? data : [];
+    return {
+      ok: true,
+      data: direct ? list.map(fixDirect) : list,
+      src: direct ? 'direct' : 'proxy',   // NEW: kelihatan di meta.sbSource dari mana daftar diambil
+      hasNext: browse && j.result && 'nextPage' in j.result ? !!j.result.nextPage : list.length > 0,
+    };
   };
 
   const fetchSB = async () => {
+    // NEW: jalur langsung (opsional). Kalau gagal atau kosong, jatuh ke proxy seperti biasa.
+    if (browse && process.env.SB_DIRECT === '1') {
+      try {
+        const r = await fetchWithTimeout(sbDirectUrl(), { headers: { Accept: 'application/json' } }, 6000);
+        if (r.ok) {
+          const out = await readSB(r, true);
+          if (out.data.length) return out;
+        }
+      } catch { /* lanjut ke proxy */ }
+    }
     try {
       const r = await fetchWithTimeout(sbUrl(), {}, 8000);
       if (!r.ok) return { ok: false, data: [], hasNext: false };
-      const j = await r.json();
-      const data = j.result?.scripts || j.scripts || j.data || [];
-      const list = Array.isArray(data) ? data : [];
-      return {
-        ok: true,
-        data: list,
-        hasNext: browse && j.result && 'nextPage' in j.result ? !!j.result.nextPage : list.length > 0,
-      };
+      return await readSB(r, false);
     } catch {
       return { ok: false, data: [], hasNext: false };
     }
@@ -181,6 +237,7 @@ async function listHandler(req, res) {
     },
     meta: {
       sbOk: sb.ok,
+      sbSource: sb.src || null,
       rscOk: rsc.ok,
       sbCount: sbData.length,
       rscCount: rscData.length,
@@ -235,12 +292,17 @@ async function detailHandler(req, res) {
           slug: s.slug || slug,
           title: s.title || 'Untitled',
           game: s.game
-            ? { name: s.game.name || 'Universal', imageUrl: absImage(s.game.imageUrl) }
+            ? { name: s.game.name || 'Universal', imageUrl: absImage(s.game.imageUrl), gameId: s.game.gameId ? String(s.game.gameId).slice(0, 20) : null }
             : null,
           image: absImage(s.image) || absImage(s.game?.imageUrl) || null,
           verified: !!s.verified,
           key: !!s.key,
           keyless: !!s.keyless,
+          // NEW: tautan key (hanya http/https) dan info pembuat, kalau ScriptBlox mengirimnya
+          keyLink: httpUrl(s.keyLink),
+          owner: s.owner && s.owner.username
+            ? { username: String(s.owner.username).slice(0, 40), verified: !!s.owner.verified, status: s.owner.status ? String(s.owner.status).slice(0, 20) : null }
+            : null,
           views: s.views || 0,
           likeCount: s.likeCount || 0,
           dislikeCount: s.dislikeCount || 0,
