@@ -1408,25 +1408,24 @@ function Detail({s,back,favs,onFav,toast,votes,onVote,user,onProfile,profile}){
 
 useEffect(() => {
   if(s.isUser)return;
-  fetch(`/api/script-detail?slug=${s.slug}&source=${s.source || 'ScriptBlox'}`)
-    .then(r => r.json())
-    .then(data => {
-      if (data.script) {
-        setFull(prev => ({...prev, ...data.script}));
-        
-        if (data.script.script) {
-          setLuaCode(data.script.script);
-        } else if (data.script.source === 'RScripts' && data.script.rawScriptUrl) {
-          fetch(data.script.rawScriptUrl)
-            .then(res => res.text())
-            .then(code => setLuaCode(code))
-            .catch(() => setLuaCode('-- Failed to load code from RScripts.'));
-        } else {
-          setLuaCode('-- Code not available.');
-        }
-      }
-    })
-    .catch(() => setLuaCode('-- Failed to load script data.'));
+  let dead=false;
+  // opened from a shared link: the source is unknown, so try ScriptBlox first, then RScripts
+  const order=s.source?[s.source]:['ScriptBlox','RScripts'];
+  const get=src=>fetch('/api/script-detail?slug='+encodeURIComponent(s.slug)+'&source='+src).then(r=>r.json()).then(d=>d&&d.script?d:Promise.reject(new Error('nf')));
+  const next=i=>get(order[i]).catch(e=>i+1<order.length?next(i+1):Promise.reject(e));
+  next(0).then(data=>{
+    if(dead)return;
+    const sc=data.script;
+    setFull(prev=>({...prev,...sc}));
+    if(sc.script){setLuaCode(sc.script);return}
+    if(sc.source==='RScripts'){
+      // same-origin raw route first (no CORS problem), then the original link
+      fetch('/script/raw/'+encodeURIComponent(s.slug)+'?source=RScripts').then(r=>{if(!r.ok)throw new Error('raw');return r.text()})
+        .catch(()=>sc.rawScriptUrl?fetch(sc.rawScriptUrl).then(r=>r.text()):Promise.reject(new Error('none')))
+        .then(code=>{if(!dead)setLuaCode(code)}).catch(()=>{if(!dead)setLuaCode('-- Failed to load code from RScripts.')});
+    }else setLuaCode('-- Code not available.');
+  }).catch(()=>{if(!dead)setLuaCode('-- Failed to load script data.')});
+  return()=>{dead=true};
 }, [s.slug]);
   useEffect(()=>{
     if(s.isUser){
