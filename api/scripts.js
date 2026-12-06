@@ -1,23 +1,28 @@
 // api/scripts.js
-// Satu fungsi untuk tiga pekerjaan, karena paket Hobby Vercel dibatasi 12 fungsi per deploy:
+// Satu fungsi untuk beberapa pekerjaan, karena paket Hobby Vercel dibatasi 12 fungsi per deploy:
 //   ?fn=list      daftar/pencarian script (ScriptBlox + RScripts)   <- /api/all-scripts
 //   ?fn=detail    detail satu script                               <- /api/script-detail
+//   ?fn=raw       kode script mentah (text/plain)                  <- /script/raw/:slug
 //   ?fn=page      halaman menu dengan meta embed (/trending dst)    <- /:view
 //   ?fn=discord   verifikasi Discord sebelum upload                 <- /api/discord-callback
 // Rewrite di vercel.json mengarahkan alamat lama ke sini, jadi index.html tidak perlu diubah.
-// Env opsional baru: SB_DIRECT=1 -> daftar (browse) mengambil langsung dari scriptblox.com/api/script/fetch dulu,
-// proxy hanya dipakai kalau gagal. Bawaan MATI (0). Lihat catatan "NEW" di bawah.
+// Env opsional: SB_DIRECT=1 -> daftar (browse) dan pencarian mengambil langsung dari scriptblox.com dulu,
+// proxy hanya dipakai kalau gagal. Bawaan MATI (0).
 const fs = require('fs');
 const path = require('path');
 
 const SB_CDN = process.env.SB_CDN || 'https://scriptblox.com';
 const absImage = (url) =>
   url ? (url.startsWith('http') ? url : `${SB_CDN}${url}`) : null;
-// NEW: hanya alamat http(s) yang boleh lewat (untuk keyLink dan sejenisnya)
+// hanya alamat http(s) yang boleh lewat (untuk keyLink dan sejenisnya)
 const httpUrl = (u) => {
   try { const x = new URL(String(u || '')); return (x.protocol === 'https:' || x.protocol === 'http:') ? x.href : null; }
   catch (e) { return null; }
 };
+// NEW: daftar executor yang tidak bisa menjalankan script (noExec), dirapikan
+const cleanNoExec = (v) => Array.isArray(v)
+  ? v.map((x) => String(x).replace(/[^A-Za-z0-9_. -]/g, '').slice(0, 30)).filter(Boolean).slice(0, 12)
+  : undefined;
 
 // ═══════════════════════ fn=list (dulu api/all-scripts.js) ═══════════════════════
 async function listHandler(req, res) {
@@ -40,7 +45,6 @@ async function listHandler(req, res) {
 
   // ── Fetch dua sumber paralel ──────────────────────────────────────
   // parameter browse yang diteruskan ke ScriptBlox (lewat proxy /api/fetch, atau langsung kalau SB_DIRECT=1)
-  // NEW: placeId (filter game) dan owner (filter pembuat) ikut diteruskan; nilai yang aneh dibuang.
   const SB_PASS = ['mode', 'sortBy', 'order', 'verified', 'keyless', 'universal', 'key', 'patched', 'max', 'placeId', 'owner'];
   const SB_OK = {
     sortBy: /^(views|likeCount|dislikeCount|createdAt|updatedAt)$/,
@@ -56,7 +60,7 @@ async function listHandler(req, res) {
       if (SB_OK[k] && !SB_OK[k].test(v)) continue;
       u.set(k, v);
     }
-    // NEW: "keyless" bukan parameter resmi ScriptBlox; yang resmi key=0 (tanpa sistem key)
+    // "keyless" bukan parameter resmi ScriptBlox; yang resmi key=0 (tanpa sistem key)
     if (u.get('keyless') === '1' && !u.has('key')) u.set('key', '0');
     return u;
   };
@@ -65,13 +69,20 @@ async function listHandler(req, res) {
     if (!browse) return `${SB_PROXY}/api/search?q=${encodeURIComponent(q)}&page=${page}`;
     return `${SB_PROXY}/api/fetch?${sbParams().toString()}`;
   };
-  // NEW: alamat resmi (hanya dipakai kalau SB_DIRECT=1). "keyless" tidak dikirim karena bukan parameter resmi.
+  // alamat resmi (hanya dipakai kalau SB_DIRECT=1). "keyless" tidak dikirim karena bukan parameter resmi.
   const sbDirectUrl = () => {
     const u = sbParams();
     u.delete('keyless');
     return `https://scriptblox.com/api/script/fetch?${u.toString()}`;
   };
-  // NEW: bentuk data resmi dirapikan supaya sama dengan yang diharapkan aplikasi
+  // NEW: pencarian langsung ke ScriptBlox; strict=1 = cocok persis, sortBy=accuracy = urut paling relevan
+  const sbDirectSearchUrl = () => {
+    const u = new URLSearchParams({ q, page: String(page), max: limit });
+    if (req.query.strict === '1') u.set('strict', 'true');
+    if (req.query.sortBy === 'accuracy') u.set('sortBy', 'accuracy');
+    return `https://scriptblox.com/api/script/search?${u.toString()}`;
+  };
+  // bentuk data resmi dirapikan supaya sama dengan yang diharapkan aplikasi
   const fixDirect = (s) => ({
     ...s,
     likeCount: s.likeCount || 0,
@@ -89,16 +100,16 @@ async function listHandler(req, res) {
     return {
       ok: true,
       data: direct ? list.map(fixDirect) : list,
-      src: direct ? 'direct' : 'proxy',   // NEW: kelihatan di meta.sbSource dari mana daftar diambil
+      src: direct ? 'direct' : 'proxy',   // kelihatan di meta.sbSource dari mana daftar diambil
       hasNext: browse && j.result && 'nextPage' in j.result ? !!j.result.nextPage : list.length > 0,
     };
   };
 
   const fetchSB = async () => {
-    // NEW: jalur langsung (opsional). Kalau gagal atau kosong, jatuh ke proxy seperti biasa.
-    if (browse && process.env.SB_DIRECT === '1') {
+    // jalur langsung (opsional). Kalau gagal atau kosong, jatuh ke proxy seperti biasa.
+    if (process.env.SB_DIRECT === '1' && (browse || q)) {
       try {
-        const r = await fetchWithTimeout(sbDirectUrl(), { headers: { Accept: 'application/json' } }, 6000);
+        const r = await fetchWithTimeout(browse ? sbDirectUrl() : sbDirectSearchUrl(), { headers: { Accept: 'application/json' } }, 6000);
         if (r.ok) {
           const out = await readSB(r, true);
           if (out.data.length) return out;
@@ -121,6 +132,7 @@ async function listHandler(req, res) {
     const key = process.env.RSCRIPTS_API_KEY;
     if (!key) return { ok: false, data: [], hasNext: false };
     if (browse && req.query.mode === 'paid') return { ok: true, data: [], hasNext: false };   // RScripts tidak punya filter berbayar
+    if (browse && (req.query.owner || req.query.placeId)) return { ok: true, data: [], hasNext: false };   // filter pembuat/game hanya ada di ScriptBlox
     try {
       let url;
       if (browse) {
@@ -177,6 +189,7 @@ async function listHandler(req, res) {
     isUniversal: !!s.isUniversal,
     isHub: !!s.isHub,
     createdAt: isValidDate(s.createdAt) ? s.createdAt : null,
+    noExec: cleanNoExec(s.noExec),
     source: 'ScriptBlox',
   });
 
@@ -298,11 +311,12 @@ async function detailHandler(req, res) {
           verified: !!s.verified,
           key: !!s.key,
           keyless: !!s.keyless,
-          // NEW: tautan key (hanya http/https) dan info pembuat, kalau ScriptBlox mengirimnya
+          // tautan key (hanya http/https) dan info pembuat, kalau ScriptBlox mengirimnya
           keyLink: httpUrl(s.keyLink),
           owner: s.owner && s.owner.username
             ? { username: String(s.owner.username).slice(0, 40), verified: !!s.owner.verified, status: s.owner.status ? String(s.owner.status).slice(0, 20) : null }
             : null,
+          noExec: cleanNoExec(s.noExec),
           views: s.views || 0,
           likeCount: s.likeCount || 0,
           dislikeCount: s.dislikeCount || 0,
@@ -368,6 +382,58 @@ async function detailHandler(req, res) {
   }
 }
 
+// ═══════════════════════ fn=raw (BARU): kode script mentah, text/plain ═══════════════════════
+// /script/raw/<slug>            -> coba ScriptBlox dulu, lalu RScripts
+// /script/raw/<slug>?source=RScripts (atau ScriptBlox) -> paksa satu sumber
+async function rawHandler(req, res) {
+  const slug = String(req.query.slug || '').trim().slice(0, 200);
+  const want = String(req.query.source || '').trim();
+  const plain = (code, msg) => {
+    res.statusCode = code;
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', code === 200 ? 'public, max-age=120, s-maxage=600, stale-while-revalidate=1200' : 'no-store');
+    return res.end(msg);
+  };
+  if (!slug) return plain(400, '-- slug required');
+
+  const ft = async (url, opts, ms) => {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), ms || 8000);
+    try { return await fetch(url, { ...(opts || {}), signal: ctrl.signal }); } finally { clearTimeout(t); }
+  };
+  const fromSB = async () => {
+    try {
+      const r = await ft(`https://scriptblox-proxy-pzq8.vercel.app/api/script?slug=${encodeURIComponent(slug)}`, {}, 8000);
+      if (!r.ok) return null;
+      const j = await r.json();
+      return j && j.script && typeof j.script.script === 'string' && j.script.script.trim() ? j.script.script : null;
+    } catch (e) { return null; }
+  };
+  const fromRSC = async () => {
+    const key = process.env.RSCRIPTS_API_KEY;
+    if (!key) return null;
+    try {
+      const r = await ft(`https://api.rscripts.net/v1/scripts/${encodeURIComponent(slug)}`, { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } }, 6000);
+      if (!r.ok) return null;
+      const f = (await r.json()).data;
+      if (!f) return null;
+      if (typeof f.script === 'string' && f.script.trim()) return f.script;
+      const raw = httpUrl(f.rawScript);
+      if (raw && /^https:\/\/rscripts\.net\//.test(raw)) {   // hanya dari rscripts.net, bukan alamat sembarang
+        const rr = await ft(raw, {}, 6000);
+        if (rr.ok) { const t = await rr.text(); if (t.trim()) return t.slice(0, 500000); }
+      }
+      return null;
+    } catch (e) { return null; }
+  };
+
+  let code = null;
+  if (want !== 'RScripts') code = await fromSB();
+  if (!code && want !== 'ScriptBlox') code = await fromRSC();
+  if (!code) return plain(404, '-- script not found');
+  return plain(200, code);
+}
+
 // ═══════════════════════ fn=page (dulu api/page.js) ═══════════════════════
 
 const SITE = (process.env.SITE_ORIGIN || 'https://nexscript-official.vercel.app').replace(/\/+$/, '');
@@ -395,6 +461,7 @@ const PAGES = {
   games: ['Roblox Games', 'Browse Roblox scripts by game. Pick your game and find scripts made for it.', 'Game Roblox', 'Cari script Roblox berdasarkan game. Pilih game kamu dan temukan script-nya.'],
   upload: ['Upload a Script', 'Share your Roblox script with the community. Every upload is reviewed before it goes live.', 'Unggah Script', 'Bagikan script Roblox kamu ke komunitas. Tiap unggahan ditinjau dulu sebelum tayang.'],
   guide: ['Guide and FAQ', 'How to use Roblox scripts safely: step-by-step guide and answers to common questions.', 'Panduan dan FAQ', 'Cara pakai script Roblox dengan aman: panduan langkah demi langkah dan jawaban pertanyaan umum.'],
+  executors: ['Roblox Executors', 'Live status of Roblox executors: working or patched, platform and official links. Data from ScriptBlox.', 'Executor Roblox', 'Status executor Roblox: masih jalan atau patched, platform, dan link resmi. Data dari ScriptBlox.'],
   legal: ['Terms and Privacy', 'NexScript terms of use and privacy policy.', 'Syarat dan Privasi', 'Syarat penggunaan dan kebijakan privasi NexScript.'],
   account: ['Account', 'Manage your NexScript profile.', 'Akun', 'Atur profil NexScript kamu.', true],
   settings: ['Settings', 'NexScript settings.', 'Pengaturan', 'Pengaturan NexScript.', true],
@@ -632,9 +699,10 @@ module.exports = async function handler(req, res) {
   try {
     if (fn === 'list') return await listHandler(req, res);
     if (fn === 'detail') return await detailHandler(req, res);
+    if (fn === 'raw') return await rawHandler(req, res);
     if (fn === 'page') return await pageHandler(req, res);
     if (fn === 'discord') return await discordHandler(req, res);
-    return res.status(400).json({ error: 'fn must be list, detail, page or discord' });
+    return res.status(400).json({ error: 'fn must be list, detail, raw, page or discord' });
   } catch (e) {
     console.error('[scripts] ' + fn + ' failed:', e && e.message);
     if (!res.headersSent) return res.status(500).json({ error: 'Internal error' });
