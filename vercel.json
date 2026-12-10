@@ -25,6 +25,8 @@
     { "source": "/api/discord-callback", "destination": "/api/scripts?fn=discord&act=callback" },
     { "source": "/api/all-scripts", "destination": "/api/scripts?fn=list" },
     { "source": "/api/script-detail", "destination": "/api/scripts?fn=detail" },
+    { "source": "/api/hub", "destination": "/api/push?action=hub" },
+    { "source": "/hub.lua", "destination": "/api/push?action=hublua" },
 
     {
       "source": "/((?!api|google42c8f0419ec3cfec\\.html|privacy\\.html|favicon\\.ico|manifest\\.json|sw\\.js|.*\\.(?:png|jpg|jpeg|svg|webp|gif|css|js|json|woff|woff2|ttf|eot)$).*)",
