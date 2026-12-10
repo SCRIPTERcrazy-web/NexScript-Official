@@ -1,13 +1,17 @@
 // Web Push for NexScript.
 //   GET  /api/push?action=key                         -> { key }  (public VAPID key the browser needs to subscribe)
 //   GET  /api/push?action=daily&slot=am|pm            -> outside scheduler only (Authorization: Bearer CRON_SECRET): sends the morning or afternoon greeting
+//   GET  /api/push?action=follow                      -> outside scheduler only (same header, about every 2 hours): tells followers about new scripts of followed creators/games
+//   GET  /api/push?action=hub&q=...                   -> public: script search for the in-game hub (see lib/hub.js; reached as /api/hub)
+//   GET  /api/push?action=hublua                      -> public: the Lua loader of the in-game hub (see lib/hub.js; reached as /hub.lua)
 //   POST /api/push { action:'test' }                  -> sends a test notification to the logged-in user
 //   POST /api/push { kind:'post', id }                -> notifies the other members of a channel about a message you just sent
 //   POST /api/push { kind:'friend'|'friend_accept', id } -> friend request / accepted
 //   POST /api/push { kind:'script', id }              -> owner/developer only: tells the author their script was approved/rejected
 // Needs: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:...), SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 // Daily greeting also needs: CRON_SECRET (any long random string, also put in the Authorization header of the scheduler job) and supabase-push-daily.sql.
-// Blocked people: people who blocked the sender get no push for that message (needs supabase-blocks.sql; without it nothing is filtered).
+// Follow notifications also need: CRON_SECRET and supabase-tahap3.sql (table watch_follows).
+// Blocked people: people who blocked the sender get no push for that message (needs the blocks part of supabase-tahap2.sql; without it nothing is filtered).
 const G = require('../lib/guard.js');
 
 const SB = process.env.SUPABASE_URL, SRK = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -267,18 +271,117 @@ async function runDaily(slot) {
   return { slot, sent, total: subs.length };
 }
 
+// ---------- follows: new scripts from followed creators / games ----------
+// Called by an outside scheduler (cron-job.org) about every 2 hours:
+//   GET /api/push?action=follow   with "Authorization: Bearer <CRON_SECRET>"
+// Needs supabase-tahap3.sql (table watch_follows). Each follow row remembers last_notified_at; only scripts posted after it count.
+const FW_NAME = /^[A-Za-z0-9_.-]{1,40}$/;
+const FW_GAME = /^[0-9]{1,20}$/;
+const SLUG_OK = /^[A-Za-z0-9_-]{1,150}$/;
+
+// newest scripts of one creator (ScriptBlox owner name) or one game (place id). Direct ScriptBlox first, our proxy as backup.
+async function latestFor(kind, key) {
+  const u = new URLSearchParams({ page: '1', max: '5', sortBy: 'createdAt', order: 'desc' });
+  if (kind === 'creator') { if (!FW_NAME.test(key)) return []; u.set('owner', key); }
+  else if (kind === 'game') { if (!FW_GAME.test(key)) return []; u.set('placeId', key); }
+  else return [];
+  const urls = ['https://scriptblox.com/api/script/fetch?' + u.toString(), 'https://scriptblox-proxy-pzq8.vercel.app/api/fetch?' + u.toString()];
+  for (const url of urls) {
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), 6000);
+    try {
+      const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: ac.signal });
+      if (!r.ok) continue;
+      const j = await r.json();
+      const list = (j && j.result && j.result.scripts) || (j && j.scripts) || (j && j.data) || [];
+      const out = (Array.isArray(list) ? list : []).map(s => ({
+        slug: String(s.slug || ''), title: clip(s.title || 'Script', 80), at: new Date(s.createdAt).getTime() || 0,
+      })).filter(s => SLUG_OK.test(s.slug) && s.at > 0);
+      if (out.length) return out;
+    } catch (e) { /* try the next address */ } finally { clearTimeout(t); }
+  }
+  return [];
+}
+
+async function runFollow() {
+  if (!PUB || !PRIV || !SB || !SRK) return { error: 'not_configured' };
+  const t0 = Date.now();
+  let rows;
+  try { rows = await db('watch_follows?select=user_id,kind,key,label,last_notified_at&limit=3000'); } catch (e) { return { error: 'run supabase-tahap3.sql first' }; }
+  rows = rows || [];
+  const groups = new Map();
+  rows.forEach(r => { const k = r.kind + '|' + r.key; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
+  const keys = Array.from(groups.keys()).slice(0, 60);
+  const latest = {};
+  for (const part of chunks(keys, 5)) {
+    await Promise.all(part.map(async k => { const i = k.indexOf('|'); latest[k] = await latestFor(k.slice(0, i), k.slice(i + 1)); }));
+  }
+  // who has something new since their own mark
+  const jobs = [];
+  keys.forEach(k => {
+    const list = latest[k] || [];
+    groups.get(k).forEach(r => {
+      const since = new Date(r.last_notified_at).getTime() || 0;
+      const fresh = list.filter(s => s.at > since).sort((a, b) => b.at - a.at);
+      if (fresh.length && UUID.test(String(r.user_id || ''))) jobs.push({ row: r, fresh });
+    });
+  });
+  if (!jobs.length) return { checked: keys.length, notified: 0, sent: 0 };
+  const todo = jobs.slice(0, 150);
+  const subs = await loadSubs(Array.from(new Set(todo.map(j => j.row.user_id))));
+  const byUser = {};
+  subs.forEach(s => { (byUser[s.user_id] = byUser[s.user_id] || []).push(s); });
+  let sent = 0, notified = 0;
+  for (const j of todo) {
+    if (Date.now() - t0 > 24000) break;
+    const r = j.row, top = j.fresh[0], more = j.fresh.length - 1;
+    const name = clip(r.label || r.key, 40);
+    sent += await deliver(byUser[r.user_id] || [], sub => {
+      const en = sub.lang === 'en';
+      const title = r.kind === 'creator' ? (en ? 'New script from ' : 'Script baru dari ') + name : (en ? 'New script for ' : 'Script baru buat ') + name;
+      const body = top.title + (more > 0 ? (en ? ' (+' + more + ' more)' : ' (+' + more + ' lagi)') : '');
+      return { title, body, line: body, tag: 'fw:' + r.kind + ':' + clip(r.key, 30), url: '/script/' + top.slug };
+    }, 21600, 20);
+    notified++;
+    // move this person's mark forward even if they have no push device, so the same script is never counted twice
+    try {
+      await db('watch_follows?user_id=eq.' + r.user_id + '&kind=eq.' + r.kind + '&key=eq.' + encodeURIComponent(r.key), { method: 'PATCH', body: JSON.stringify({ last_notified_at: new Date(top.at).toISOString() }) });
+    } catch (e) { console.error('[push follow] mark failed', e && e.message); }
+  }
+  return { checked: keys.length, notified, sent };
+}
+
+// the scheduler must send "Authorization: Bearer <CRON_SECRET>"; returns true when the call may go on
+function cronOk(req, res) {
+  if (!CRON_SECRET) { res.status(503).json({ error: 'CRON_SECRET is not set.' }); return false; }
+  if (String(req.headers.authorization || '') !== 'Bearer ' + CRON_SECRET) { res.status(401).json({ error: 'Unauthorized' }); return false; }
+  return true;
+}
+
 module.exports = async function handler(req, res) {
   const originOk = G.cors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method === 'GET') {
     const act = req.query && req.query.action;
     if (act === 'key') return res.status(200).json({ key: PUB || null });
+    if (act === 'hub') {
+      try { return await require('../lib/hub.js').search(req, res, G); }
+      catch (e) { console.error('[hub]', e && e.message); return res.status(500).json({ ok: false, error: 'hub failed' }); }
+    }
+    if (act === 'hublua') {
+      try { return await require('../lib/hub.js').lua(req, res); }
+      catch (e) { console.error('[hub lua]', e && e.message); return res.status(500).end('-- hub failed'); }
+    }
     if (act === 'daily') {
       // only the scheduler may call this: it sends "Authorization: Bearer <CRON_SECRET>"
-      if (!CRON_SECRET) return res.status(503).json({ error: 'CRON_SECRET is not set.' });
-      if (String(req.headers.authorization || '') !== 'Bearer ' + CRON_SECRET) return res.status(401).json({ error: 'Unauthorized' });
+      if (!cronOk(req, res)) return;
       try { return res.status(200).json(await runDaily(req.query && req.query.slot)); }
       catch (e) { console.error('[push daily]', e && e.message); return res.status(500).json({ error: 'Daily run failed.' }); }
+    }
+    if (act === 'follow') {
+      if (!cronOk(req, res)) return;
+      try { return res.status(200).json(await runFollow()); }
+      catch (e) { console.error('[push follow]', e && e.message); return res.status(500).json({ error: 'Follow run failed.' }); }
     }
     return res.status(404).json({ error: 'Not found' });
   }
