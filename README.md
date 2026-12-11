@@ -49,6 +49,7 @@ A free, modern Roblox script discovery tool. Search, browse, and copy scripts fo
 
 ## 📄 License
 
-MIT License.
+Copyright (C) 2026 Re-one team
 
-**Not affiliated with Roblox or ScriptBlox.**
+This project is licensed under the GNU General Public License v3.0.
+See the [LICENSE](LICENSE) file for details.
