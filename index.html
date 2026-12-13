@@ -211,6 +211,15 @@ html[data-nxtheme]:not([data-nxtheme="default"]) #tint{--t1:rgba(var(--ac-rgb),.
 .nx-bn-ic[data-on="1"]{color:#0a0f2c;transform:translateY(-2px)}
 .nx-bn:active .nx-bn-ic{transform:scale(.9)}
 html.anim-off .nx-bn-ic,html.anim-reduced .nx-bn-ic{transition:none}
+.nx-hand{position:absolute;left:-24px;top:-6px;font-size:48px;line-height:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
+.nx-tap{animation:nxTap 1s ease-in-out infinite}
+.nx-swipe{animation:nxSwipe 1.6s ease-in-out infinite}
+.nx-ring{position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;border:2px solid rgba(96,165,250,.95);animation:nxRing 1.2s ease-out infinite}
+.nx-cap{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;padding:7px 16px;border-radius:999px;background:rgba(10,15,44,.92);border:1px solid rgba(96,165,250,.5);color:#fff;font-size:13px;font-weight:600;pointer-events:none}
+@keyframes nxTap{0%,100%{transform:translateY(14px)}50%{transform:translateY(0)}}
+@keyframes nxSwipe{0%{transform:translateY(50px);opacity:0}20%{opacity:1}80%{opacity:1}100%{transform:translateY(-80px);opacity:0}}
+@keyframes nxRing{0%{transform:scale(.4);opacity:.95}100%{transform:scale(1.7);opacity:0}}
+html.anim-off .nx-tap,html.anim-reduced .nx-tap,html.anim-off .nx-swipe,html.anim-reduced .nx-swipe,html.anim-off .nx-ring,html.anim-reduced .nx-ring{animation:none}
 </style></head>
 <body><script>
 (function(){
@@ -1514,7 +1523,7 @@ useEffect(() => {
   const aboutTxt=String(full.description||'').trim();
   const cslug=s.isUser?s.slug:((full.source||s.source)==='RScripts'?'rs-':'sb-')+String(s.slug||'').slice(0,200);
   return <div className="page space-y-5">
-    <div className="flex items-center justify-between"><button onClick={back} aria-label="Go back" className="flex items-center gap-1 text-blue-300 hover:text-white py-2"><Ic n="back"/>{tr("Back")}</button>
+    <div className="flex items-center justify-between"><button data-tut="back" onClick={back} aria-label="Go back" className="flex items-center gap-1 text-blue-300 hover:text-white py-2"><Ic n="back"/>{tr("Back")}</button>
       <div className="flex items-center gap-2">{s.isUser&&<ReportBtn s={s} user={user} toast={toast}/>}<button onClick={share} aria-label="Share" className="flex items-center gap-2 px-4 py-2 rounded-lg glass text-sm hover:border-blue-400"><Ic n="share" s={16}/>{shared?tr("Link copied!"):tr("Share")}</button></div></div>
     <div className="glass rounded-2xl overflow-hidden glow-card"><div className="relative"><Thumb s={full}/><div className="absolute left-3 top-3 flex items-center gap-3 rounded-lg px-2.5 py-1 text-xs font-semibold text-white" style={{background:'rgba(0,0,0,.55)'}}><span className="inline-flex items-center gap-1"><Ic n="eye" s={12}/>{fmt(full.views)}</span>{full.executes>0&&<span className="inline-flex items-center gap-1"><Ic n="bolt" s={12}/>{fmt(full.executes)}</span>}</div></div>
       <div className="p-5 space-y-3"><div className="flex justify-between gap-3"><h1 className="hd text-2xl font-bold text-white">{full.title}</h1>
@@ -1537,7 +1546,7 @@ useEffect(() => {
     <AdSlot kind="wide" label="above code"/>
     <div className="glass rounded-2xl p-4"><div className="mb-3 space-y-2"><div className="flex justify-between items-center gap-2"><div className="min-w-0"><span className="text-sm text-slate-300 block">{tr("Lua script")}</span>{meta&&<span className="text-[11px] text-slate-500">{meta.lines} {tr("lines")} - {meta.size}</span>}</div>
       <div className="flex items-center gap-2 shrink-0"><button onClick={sendPc} disabled={placeholder} aria-label={tr("Send to PC")} className="px-3 py-2 rounded-lg glass text-sm text-slate-200 flex items-center gap-2 disabled:opacity-50"><Ic n="screen" s={16}/>{tr("Send to PC")}</button>
-      <button onClick={copy} aria-label="Copy script" className="px-4 py-2 rounded-lg text-sm font-semibold text-white flex items-center gap-2" style={{background:'linear-gradient(135deg,#3b82f6,#60a5fa)'}}><Ic n="copy" s={16}/>{copied?tr("Copied!"):tr("Copy Script")}</button></div></div>
+      <button data-tut="copy" onClick={copy} aria-label="Copy script" className="px-4 py-2 rounded-lg text-sm font-semibold text-white flex items-center gap-2" style={{background:'linear-gradient(135deg,#3b82f6,#60a5fa)'}}><Ic n="copy" s={16}/>{copied?tr("Copied!"):tr("Copy Script")}</button></div></div>
       {!placeholder&&<div className="flex flex-wrap gap-2">{rawHref&&<a href={rawHref} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-lg glass text-xs text-slate-200 flex items-center gap-1.5"><Ic n="file" s={13}/>{tr("Raw")}</a>}<button type="button" onClick={download} className="px-3 py-1.5 rounded-lg glass text-xs text-slate-200 flex items-center gap-1.5"><Ic n="download" s={13}/>{tr("Download")}</button></div>}</div>
       <pre className="overflow-auto max-h-[480px] text-xs leading-relaxed p-4 rounded-xl bg-black/40" dangerouslySetInnerHTML={{__html:hl}}/></div>
     {!placeholder&&<div className="glass rounded-2xl p-4 space-y-3"><h2 className="hd text-base text-white">{tr("How to run")}</h2>
@@ -1620,27 +1629,85 @@ const DownloadPage=({toast})=><div className="page glass rounded-2xl p-8 md:p-12
   <ul className="text-sm text-slate-400 mt-6 space-y-1 text-left max-w-xs mx-auto list-disc pl-5">
     <li>{tr("Free to download")}</li><li>{tr("Fast and clean interface")}</li><li>{tr("Always up to date")}</li></ul>
 </div>;
-const WelcomeTour=({onClose})=>{
-  const [i,setI]=useState(0);
-  const steps=[
-    {ic:'spark',t:tr('Welcome to NexScript!'),b:tr('Find, view and copy Roblox scripts in seconds. Here is a quick tour.')},
-    {ic:'search',t:tr('Search for a script'),b:tr('Type a script, game or creator in the search bar, or pick a game from the Games page.')},
-    {ic:'eye',t:tr('Open a script'),b:tr('Tap any card to see its details, rating and code. Verified means it was checked, Keyless means no key needed.')},
-    {ic:'copy',t:tr('Copy and run it'),b:tr('Tap Copy Script, join the matching Roblox game, then paste it into your executor and run it.'),n:tr('Never run a script that asks for your password or cookie.')}
-  ];
-  const sp=steps[i];const last=i===steps.length-1;
-  useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose()};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[onClose]);
-  return <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/60" role="dialog" aria-modal="true" aria-label={tr('Welcome to NexScript!')} onClick={onClose}>
-    <div className="glass rounded-2xl p-6 max-w-sm w-full text-center relative glow-card" style={{background:'var(--side,#0a0f2c)'}} onClick={e=>e.stopPropagation()}>
-      <button onClick={onClose} aria-label={tr("Close")} className="absolute top-3 right-3 text-slate-400 p-1"><Ic n="x" s={20}/></button>
-      <div className="flex justify-center text-blue-300 mb-2" aria-hidden="true"><Ic n={sp.ic} s={44}/></div>
-      <h2 className="hd text-2xl text-white">{sp.t}</h2>
-      <p className="text-slate-300 text-sm mt-2">{sp.b}</p>
-      {sp.n&&<p className="text-xs text-amber-300 mt-3">{sp.n}</p>}
-      <div className="flex justify-center gap-1 mt-4" aria-hidden="true">{steps.map((_,k)=><span key={k} className="rounded-full" style={{width:k===i?18:6,height:6,background:k===i?'#60a5fa':'rgba(255,255,255,.2)'}}/>)}</div>
-      <button onClick={()=>last?onClose():setI(i+1)} className="w-full mt-5 py-3 rounded-xl font-semibold text-white" style={{background:'linear-gradient(135deg,#3b82f6,#60a5fa)'}}>{last?tr('Got it!'):tr('Next')}</button>
-      {!last&&<button onClick={onClose} className="mt-3 text-sm text-slate-400 hover:text-white">{tr('Skip tour')}</button>}
-    </div></div>};
+Object.assign(ID,{"Scroll down":"Scroll ke bawah","Type a script or game name":"Ketik nama script atau game","All done!":"Selesai!","Skip tutorial":"Lewati tutorial"});
+// ---------- Hand tutorial: tap a script, scroll, tap Copy, go back, type in search. No dark overlay, only a pointing hand. ----------
+const Tutorial=({onClose})=>{
+  const [step,setStep]=useState('card');
+  const [pos,setPos]=useState(null);
+  const stepRef=useRef('card');
+  const flags=useRef({});
+  const goto=useCallback(k=>{stepRef.current=k;setStep(k)},[]);
+  useEffect(()=>{
+    let raf=0;let alive=true;
+    const q1=s=>document.querySelector(s);
+    const vis=r=>r&&r.width>0&&r.height>0&&r.bottom>70&&r.top<window.innerHeight-90;
+    const put=(x,y)=>{x=Math.round(Math.max(30,Math.min(window.innerWidth-30,x)));y=Math.round(y);setPos(p=>p&&p.x===x&&p.y===y?p:{x:x,y:y})};
+    const tick=()=>{
+      if(!alive)return;
+      const st=stepRef.current;
+      const copyEl=q1('[data-tut="copy"]');
+      if(st==='card'){
+        if(copyEl){goto('scroll')}
+        else{
+          const list=[].slice.call(document.querySelectorAll('article.card'));
+          let el=null;
+          for(let i=0;i<list.length;i++){if(vis(list[i].getBoundingClientRect())){el=list[i];break}}
+          if(el){const r=el.getBoundingClientRect();put(r.left+r.width/2,r.top+r.height*0.55)}
+          else{
+            setPos(null);
+            if(list.length&&!flags.current.card){flags.current.card=1;try{list[0].scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
+          }
+        }
+      }else if(st==='scroll'||st==='copy'){
+        if(!copyEl){goto('card')}
+        else{
+          const r=copyEl.getBoundingClientRect();
+          const inView=r.top>90&&r.bottom<window.innerHeight-100;
+          if(inView){if(st!=='copy')goto('copy');put(r.left+r.width/2,r.top+r.height*0.6)}
+          else{if(st!=='scroll')goto('scroll');put(window.innerWidth/2,window.innerHeight*0.55)}
+        }
+      }else if(st==='back'){
+        const b=q1('[data-tut="back"]');
+        if(!b){goto('search')}
+        else{
+          if(!flags.current.top){flags.current.top=1;try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){}}
+          const r=b.getBoundingClientRect();
+          if(r.bottom>0&&r.top<window.innerHeight)put(r.left+r.width/2,r.top+r.height*0.6);else setPos(null);
+        }
+      }else if(st==='search'){
+        if(!flags.current.top2){flags.current.top2=1;try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){}}
+        const el=q1('[data-tut="search"]');
+        if(el){const r=el.getBoundingClientRect();put(r.left+r.width/2,r.top+r.height*0.6)}else setPos(null);
+      }else setPos(null);
+      raf=requestAnimationFrame(tick);
+    };
+    const onClick=e=>{
+      const t=e.target&&e.target.closest?e.target.closest('[data-tut]'):null;
+      if(t&&t.getAttribute('data-tut')==='copy'&&(stepRef.current==='copy'||stepRef.current==='scroll'))goto('back');
+    };
+    const onInput=e=>{
+      const t=e.target;
+      if(t&&t.getAttribute&&t.getAttribute('data-tut')==='search'&&stepRef.current==='search'&&String(t.value||'').trim().length>=2)goto('done');
+    };
+    const onKey=e=>{if(e.key==='Escape')onClose()};
+    document.addEventListener('click',onClick,true);
+    document.addEventListener('input',onInput,true);
+    window.addEventListener('keydown',onKey);
+    raf=requestAnimationFrame(tick);
+    return()=>{alive=false;cancelAnimationFrame(raf);document.removeEventListener('click',onClick,true);document.removeEventListener('input',onInput,true);window.removeEventListener('keydown',onKey)};
+  },[]);
+  useEffect(()=>{if(step!=='done')return;const t=setTimeout(onClose,1800);return()=>clearTimeout(t)},[step]);
+  const cap=step==='scroll'?tr('Scroll down'):step==='search'?tr('Type a script or game name'):'';
+  const capTop=pos?Math.min(pos.y+66,window.innerHeight-150):0;
+  return <div>
+    {pos&&step!=='done'&&<div className="fixed z-[95] pointer-events-none" style={{left:pos.x,top:pos.y}} aria-hidden="true">
+      {step!=='scroll'&&<span className="nx-ring"/>}
+      <span className={'nx-hand '+(step==='scroll'?'nx-swipe':'nx-tap')}>{'\uD83D\uDC46'}</span>
+    </div>}
+    {pos&&cap&&step!=='done'&&<div className="nx-cap z-[95]" style={{top:capTop}} role="status">{cap}</div>}
+    {step==='done'&&<div className="nx-cap z-[95]" style={{top:'42%'}} role="status">{'\u2705 '}{tr('All done!')}</div>}
+    {step!=='done'&&<button type="button" onClick={onClose} className="fixed left-1/2 -translate-x-1/2 z-[96] px-3 py-2 text-xs text-slate-300 underline underline-offset-2" style={{bottom:'calc(96px + env(safe-area-inset-bottom,0px))'}}>{tr('Skip tutorial')}</button>}
+  </div>};
 const DownloadPopup=({onClose,onGo,onNever})=>{useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose()};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[onClose]);return <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/60" role="dialog" aria-modal="true" aria-label={tr("Download NexScript Now!")} onClick={onClose}>
   <div className="glass rounded-2xl p-6 max-w-sm w-full text-center relative glow-card" style={{background:'var(--side,#0a0f2c)'}} onClick={e=>e.stopPropagation()}>
     <button onClick={onClose} aria-label={tr("Close")} className="absolute top-3 right-3 text-slate-400 p-1"><Ic n="x" s={20}/></button>
@@ -5071,7 +5138,7 @@ function App(){
       <div className="relative z-20 p-4 space-y-3">
         <div className="flex items-center gap-3"><button className="md:hidden text-white p-2 -ml-2" aria-label="Open menu" onClick={()=>setOpen(true)}><Ic n="menu" s={24}/></button>
           <div className="relative flex-1"><span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"><Ic n="search"/></span>
-            <input ref={searchRef} value={q} onFocus={()=>setSf(true)} onBlur={()=>setTimeout(()=>setSf(false),150)} onChange={e=>{setQ(e.target.value);if(!grid)go('home')}} aria-label={tr("Search scripts")} placeholder={tr("Search scripts, games, or creators...")} className="w-full h-12 rounded-full bg-white text-slate-900 pl-12 pr-12 outline-none focus:ring-2 focus:ring-blue-500 focus:shadow-[0_0_20px_rgba(59,130,246,0.3)] placeholder:text-slate-500"/>
+            <input data-tut="search" ref={searchRef} value={q} onFocus={()=>setSf(true)} onBlur={()=>setTimeout(()=>setSf(false),150)} onChange={e=>{setQ(e.target.value);if(!grid)go('home')}} aria-label={tr("Search scripts")} placeholder={tr("Search scripts, games, or creators...")} className="w-full h-12 rounded-full bg-white text-slate-900 pl-12 pr-12 outline-none focus:ring-2 focus:ring-blue-500 focus:shadow-[0_0_20px_rgba(59,130,246,0.3)] placeholder:text-slate-500"/>
             {q&&<button aria-label="Clear search" onClick={()=>setQ('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 p-2"><Ic n="x"/></button>}
             {sf&&!q&&hist.length>0&&<div className="absolute left-0 right-0 top-full mt-2 z-40 rounded-2xl p-3 cx-card" style={{background:'var(--side,#0a0f2c)'}} onPointerDown={e=>e.preventDefault()}><div className="flex items-center justify-between mb-2"><p className="text-xs text-slate-400">{tr("Recent searches")}</p><button onClick={()=>{setHist([]);store.set('nx_hist',[])}} className="text-xs" style={{color:'var(--ac)'}}>{tr("Clear")}</button></div><div className="flex flex-wrap gap-2">{hist.map(h=><button key={h} onClick={()=>{setQ(h);setSf(false);if(!grid)go('home')}} className="cx-chip inline-flex items-center gap-1.5"><Ic n="search" s={13}/>{h}</button>)}</div></div>}</div>
           <XpChip onClick={()=>go('rewards')}/>
@@ -5103,7 +5170,7 @@ function App(){
     <MainMenu open={open} onClose={()=>setOpen(false)} go={go} user={user} profile={profile} canReview={!!(profile&&(profile.role==='owner'||profile.role==='developer'))} onLogout={()=>{if(sb)sb.auth.signOut()}}/>
     <OfflineBar/>
     <FilterPanel open={fp} onClose={()=>setFp(false)} view={view} go={go} filter={filter} setFilter={setFilter} refine={refine} setRefine={setRefine} cfg={cfg} setCfg={setCfg} hasQuery={!!dq}/>
-    {tour&&<WelcomeTour onClose={closeTour}/>}
+    {tour&&<Tutorial onClose={closeTour}/>}
     {dlPop&&!tour&&view!=='download'&&<DownloadPopup onClose={()=>setDlPop(false)} onGo={()=>{setDlPop(false);go('download')}} onNever={()=>{store.set('nx_dl_never',true);setDlPop(false)}}/>}
     {user&&<SecurityGate user={user} profile={profile} toast={toast}/>}
     {view!=='ai'&&view!=='community'&&view!=='chat'&&!open&&<NexaDock ctx={detail?{script:true,view}:{view,q:dq}} name={profile&&profile.username} onAsk={askNexa}/>}
