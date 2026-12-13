@@ -1893,22 +1893,22 @@ function Intro({lang,onLang,onChoice}){
   const [stage,setStage]=useState('welcome');const [out,setOut]=useState(false);
   const pick=c=>{setOut(true);setTimeout(()=>onChoice(c),380)};
   useEffect(()=>{if(stage!=='welcome')return;const t=setTimeout(()=>setStage('auth'),2600);return()=>clearTimeout(t)},[stage]);
-  const btn='px-6 py-2.5 rounded-xl font-semibold text-white text-sm';
+  const btn='px-8 py-3.5 rounded-xl font-semibold text-white text-base';
   const card={background:'linear-gradient(135deg,rgba(27,20,100,.96),rgba(110,30,120,.94))',border:'1px solid rgba(255,255,255,.18)',boxShadow:'0 12px 40px rgba(0,0,0,.5),0 0 40px rgba(139,92,246,.35)'};
   const langBtn=<button onClick={e=>{e.stopPropagation();onLang(lang==='en'?'id':'en')}} aria-label="Change language" className="px-2.5 py-1 rounded-full glass text-xs font-semibold text-white"><span className={lang==='en'?'text-blue-300':'text-slate-400'}>EN</span> / <span className={lang==='id'?'text-blue-300':'text-slate-400'}>ID</span></button>;
   if(stage==='welcome')return <div className={'fixed left-0 right-0 z-[60] flex justify-center px-4 pointer-events-none '+(out?'intro-out':'')} style={{top:'calc(env(safe-area-inset-top,0px) + 12px)'}} role="dialog" aria-label="Welcome">
-    <div onClick={()=>setStage('auth')} className="pointer-events-auto relative w-full max-w-xs rounded-2xl px-5 py-4 text-center cursor-pointer" style={{...card,animation:'rise .6s cubic-bezier(.2,.8,.2,1) both'}}>
-      <div className="absolute top-2 right-2">{langBtn}</div>
-      <h1 className="hd font-bold text-white text-xl leading-tight pr-14 pl-14" style={{textShadow:'0 0 20px rgba(96,165,250,.8)'}}>{tr('Welcome to NexScript')}</h1>
-      <p className="text-slate-200 mt-1.5 text-sm">{tr('Your hub for Roblox scripts')}</p></div></div>;
+    <div onClick={()=>setStage('auth')} className="pointer-events-auto relative w-full max-w-md rounded-3xl px-6 py-8 text-center cursor-pointer flex flex-col justify-center" style={{...card,minHeight:'36vh',animation:'rise .6s cubic-bezier(.2,.8,.2,1) both'}}>
+      <div className="absolute top-3 right-3">{langBtn}</div>
+      <h1 className="hd font-bold text-white text-4xl leading-tight mt-4" style={{textShadow:'0 0 20px rgba(96,165,250,.8)'}}>{tr('Welcome to NexScript')}</h1>
+      <p className="text-slate-200 mt-3 text-lg">{tr('Your hub for Roblox scripts')}</p></div></div>;
   return <div className={'fixed inset-0 z-[60] flex items-start justify-center px-4 '+(out?'intro-out':'')} style={{background:'rgba(5,7,26,.45)',paddingTop:'calc(env(safe-area-inset-top,0px) + 12px)'}} role="dialog" aria-label="Welcome" onClick={()=>pick('skip')}>
-    <div onClick={e=>e.stopPropagation()} className="relative w-full max-w-xs rounded-2xl px-5 pt-4 pb-4 text-center" style={{...card,animation:'rise .5s cubic-bezier(.2,.8,.2,1) both'}}>
+    <div onClick={e=>e.stopPropagation()} className="relative w-full max-w-md rounded-3xl px-6 py-7 text-center flex flex-col justify-center" style={{...card,minHeight:'36vh',animation:'rise .5s cubic-bezier(.2,.8,.2,1) both'}}>
       <div className="flex justify-end mb-1">{langBtn}</div>
-      <div className="flex items-center justify-center gap-3">
+      <div className="flex items-center justify-center gap-4 mt-2">
         <button onClick={()=>pick('login')} className={btn} style={{background:'linear-gradient(135deg,#3b82f6,#8b5cf6)',boxShadow:'0 0 24px rgba(99,102,241,.55)'}}>{tr('Log in')}</button>
         <button onClick={()=>pick('signup')} className={btn+' glass border border-white/30'}>{tr('Sign up')}</button></div>
-      <button onClick={()=>pick('skip')} className="mt-3 text-sm text-slate-300 hover:text-white underline underline-offset-4">{tr('Skip for now')}</button>
-      <p className="text-[11px] text-slate-400 mt-2">{tr('You can use everything without an account. Log in later any time.')}</p></div></div>;
+      <button onClick={()=>pick('skip')} className="mt-5 text-base text-slate-300 hover:text-white underline underline-offset-4">{tr('Skip for now')}</button>
+      <p className="text-xs text-slate-400 mt-3">{tr('You can use everything without an account. Log in later any time.')}</p></div></div>;
 }
 
 // ---------- Username picker (for accounts that have no username yet) ----------
@@ -4722,6 +4722,7 @@ function App(){
   const searchRef=useRef();
   const [lang,setLang]=useState(LANG);LANG=lang;
   const [authReady,setAuthReady]=useState(!sb);
+  const [introWait,setIntroWait]=useState(false);useEffect(()=>{const t=setTimeout(()=>setIntroWait(true),1200);return()=>clearTimeout(t)},[]);
   const [introSeen,setIntroSeen]=useState(()=>{try{return sessionStorage.getItem('nx_intro')==='1'}catch(e){return false}});
   const [profile,setProfile]=useState(null);const [profileState,setProfileState]=useState('none');
   UNLOCK_ALL=!!(profile&&profile.role==='owner');
@@ -5125,7 +5126,7 @@ function App(){
     <BottomNav view={view} go={go} onMenu={()=>setOpen(true)}/>
     <ScrollTop/>
     <MusicPlayer kick={musicKick} toast={toast} lift={view==='community'||view==='chat'}/>
-    {authReady&&!user&&!introSeen&&<Intro lang={lang} onLang={changeLang} onChoice={introDone}/>}
+    {(authReady||introWait)&&!user&&!introSeen&&<Intro lang={lang} onLang={changeLang} onChoice={introDone}/>}
     {user&&profile&&showAvatar&&<AvatarModal user={user} profile={profile} onSaved={q=>setProfile(q)} onClose={()=>setShowAvatar(false)}/>}
     {user&&profileState==='missing'&&<UsernameModal user={user} onSaved={p=>{setProfile(p);setProfileState('ready')}}/>}
     <div className="fixed top-4 right-4 z-[70] space-y-2 pointer-events-none" aria-live="polite">{toasts.map(t=><div key={t.id} className={'toast glass rounded-lg px-4 py-3 text-sm pointer-events-auto '+(t.k==='ok'?'bg-green-500/20 border-green-400/40':t.k==='info'?'bg-blue-500/25 border-blue-400/40':'bg-red-500/20 border-red-400/40')}>{t.m}</div>)}</div>
