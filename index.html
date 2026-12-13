@@ -14,16 +14,6 @@
 <meta name="twitter:image" content="https://nexscript-official.vercel.app/android-chrome-512x512.png">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"NexScript","url":"https://nexscript-official.vercel.app/","description":"Free Roblox script hub: search, browse and copy scripts for your favorite games.","potentialAction":{"@type":"SearchAction","target":"https://nexscript-official.vercel.app/?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
-<script>
-(function(){try{
-var p=location.pathname,h=location.hash||'';
-if((p!=='/'&&p!=='/index.html')||location.search||/^#\/(?!home)/.test(h))return;
-var c={};try{c=JSON.parse(localStorage.getItem('nx_cfg'))||{}}catch(e){}
-var m=c.mode||'free',n=c.perPage||20;
-var path='/api/all-scripts?browse=1&page=1&mode='+m+(c.hidePatched?'&patched=0':'')+'&max='+n;
-window.__nxPre={path:path,p:fetch('https://nexscript-official.vercel.app'+path).then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(){return null})};
-}catch(e){}})();
-</script>
 <meta name="theme-color" content="#0a0f2c">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NexScript">
@@ -699,7 +689,7 @@ if(/^\/(s\/[^/]+\/)?script\//.test(location.pathname))v='detail';
 if(window.NXScene){NXScene.setMode(m);NXScene.set(v)}
 var t=document.getElementById('tint');if(t){t.style.setProperty('--t1','rgba(59,130,246,.22)');t.style.setProperty('--t2','rgba(139,92,246,.18)');t.style.opacity='1'}})();
 </script>
-<div id="root" class="relative z-10"></div>
+<div id="root" class="relative z-10"><main style="padding:24px;max-width:720px;margin:0 auto"><h1 style="font-size:28px;font-weight:700;color:#fff">NexScript - Roblox Script Hub</h1><p>NexScript is a free Roblox script discovery tool. Search, browse and copy scripts for your favorite games.</p><nav><a href="/trending">Trending scripts</a> &middot; <a href="/newest">Newest scripts</a> &middot; <a href="/rated">Top rated scripts</a></nav><noscript><p>Please enable JavaScript to search and copy Roblox scripts.</p></noscript></main></div>
 <script type="text/babel">
 const {useState,useEffect,useLayoutEffect,useRef,useCallback,useMemo}=React;
 const useIso=typeof window!=='undefined'?useLayoutEffect:useEffect;
@@ -792,7 +782,6 @@ let lastReq=0;
 const APICACHE=new Map();
 async function api(path,signal,opt){
   const hit=APICACHE.get(path);if(hit&&Date.now()-hit.t<120000)return hit.d;
-  const pre=window.__nxPre;if(pre&&pre.path===path&&!pre.used){pre.used=true;const dj=await pre.p;if(dj){APICACHE.set(path,{t:Date.now(),d:dj});lastReq=Date.now()-400;return dj}}
   const gap=(opt&&opt.immediate)?400:1200;const wait=gap-(Date.now()-lastReq); if(wait>0) await sleep(wait); lastReq=Date.now();
   const TMO=(opt&&opt.timeout)||FETCH_TIMEOUT;
   const MAX=3; let kind='network';
@@ -1889,26 +1878,23 @@ function IntroScene(){
     {petals.map((q,i)=><span key={i} className="petal" style={{left:q.l+'%',width:q.sz,height:q.sz,animationDuration:q.d+'s',animationDelay:q.dl+'s','--dx':q.dx+'px'}}/>)}
   </div>;
 }
-function Intro({lang,onLang,onChoice}){
-  const [stage,setStage]=useState('welcome');const [out,setOut]=useState(false);
-  const pick=c=>{setOut(true);setTimeout(()=>onChoice(c),380)};
-  useEffect(()=>{if(stage!=='welcome')return;const t=setTimeout(()=>setStage('auth'),2600);return()=>clearTimeout(t)},[stage]);
-  const btn='px-8 py-3.5 rounded-xl font-semibold text-white text-base';
-  const card={background:'linear-gradient(135deg,rgba(27,20,100,.96),rgba(110,30,120,.94))',border:'1px solid rgba(255,255,255,.18)',boxShadow:'0 12px 40px rgba(0,0,0,.5),0 0 40px rgba(139,92,246,.35)'};
-  const langBtn=<button onClick={e=>{e.stopPropagation();onLang(lang==='en'?'id':'en')}} aria-label="Change language" className="px-2.5 py-1 rounded-full glass text-xs font-semibold text-white"><span className={lang==='en'?'text-blue-300':'text-slate-400'}>EN</span> / <span className={lang==='id'?'text-blue-300':'text-slate-400'}>ID</span></button>;
-  if(stage==='welcome')return <div className={'fixed left-0 right-0 z-[60] flex justify-center px-4 pointer-events-none '+(out?'intro-out':'')} style={{top:'calc(env(safe-area-inset-top,0px) + 12px)'}} role="dialog" aria-label="Welcome">
-    <div onClick={()=>setStage('auth')} className="pointer-events-auto relative w-full max-w-md rounded-3xl px-6 py-8 text-center cursor-pointer flex flex-col justify-center" style={{...card,minHeight:'36vh',animation:'rise .6s cubic-bezier(.2,.8,.2,1) both'}}>
-      <div className="absolute top-3 right-3">{langBtn}</div>
-      <h1 className="hd font-bold text-white text-4xl leading-tight mt-4" style={{textShadow:'0 0 20px rgba(96,165,250,.8)'}}>{tr('Welcome to NexScript')}</h1>
-      <p className="text-slate-200 mt-3 text-lg">{tr('Your hub for Roblox scripts')}</p></div></div>;
-  return <div className={'fixed inset-0 z-[60] flex items-start justify-center px-4 '+(out?'intro-out':'')} style={{background:'rgba(5,7,26,.45)',paddingTop:'calc(env(safe-area-inset-top,0px) + 12px)'}} role="dialog" aria-label="Welcome" onClick={()=>pick('skip')}>
-    <div onClick={e=>e.stopPropagation()} className="relative w-full max-w-md rounded-3xl px-6 py-7 text-center flex flex-col justify-center" style={{...card,minHeight:'36vh',animation:'rise .5s cubic-bezier(.2,.8,.2,1) both'}}>
-      <div className="flex justify-end mb-1">{langBtn}</div>
-      <div className="flex items-center justify-center gap-4 mt-2">
-        <button onClick={()=>pick('login')} className={btn} style={{background:'linear-gradient(135deg,#3b82f6,#8b5cf6)',boxShadow:'0 0 24px rgba(99,102,241,.55)'}}>{tr('Log in')}</button>
-        <button onClick={()=>pick('signup')} className={btn+' glass border border-white/30'}>{tr('Sign up')}</button></div>
-      <button onClick={()=>pick('skip')} className="mt-5 text-base text-slate-300 hover:text-white underline underline-offset-4">{tr('Skip for now')}</button>
-      <p className="text-xs text-slate-400 mt-3">{tr('You can use everything without an account. Log in later any time.')}</p></div></div>;
+function Intro({onChoice}){
+  // Welcome overlay: shows about 3 seconds, then fades out by itself. No buttons, purely visual.
+  const [out,setOut]=useState(false);
+  useEffect(()=>{
+    const t1=setTimeout(()=>setOut(true),2450);
+    const t2=setTimeout(()=>onChoice('auto'),3000);
+    return()=>{clearTimeout(t1);clearTimeout(t2)};
+  },[]);
+  const word=tr('Welcome to NexScript');
+  return <div aria-hidden="true" className={'fixed inset-0 z-[60] flex items-center justify-center text-center px-6 pointer-events-none '+(out?'intro-out':'')} style={{background:'#05071a'}}>
+    {INTRO_VIDEO_URL?<video className="absolute inset-0 w-full h-full object-cover" src={INTRO_VIDEO_URL} autoPlay loop muted playsInline/>:<IntroScene/>}
+    <div className="absolute inset-0" style={{background:'radial-gradient(ellipse at center,rgba(5,7,26,.15),rgba(5,7,26,.65))'}}/>
+    <div className="relative z-10 max-w-xl">
+      <div className="hd font-bold text-white text-4xl md:text-6xl leading-tight" style={{textShadow:'0 0 30px rgba(96,165,250,.8),0 0 70px rgba(168,85,247,.55)'}}>
+        {word.split(' ').map((w,wi)=><span key={wi} className="inline-block mr-3" style={{animation:`rise .8s cubic-bezier(.2,.8,.2,1) ${wi*.18+.2}s both`}}>{w}</span>)}</div>
+      <p className="text-slate-200 mt-4 text-base md:text-lg" style={{animation:'rise .9s ease .85s both'}}>{tr('Your hub for Roblox scripts')}</p>
+    </div></div>;
 }
 
 // ---------- Username picker (for accounts that have no username yet) ----------
@@ -4722,7 +4708,6 @@ function App(){
   const searchRef=useRef();
   const [lang,setLang]=useState(LANG);LANG=lang;
   const [authReady,setAuthReady]=useState(!sb);
-  const [introWait,setIntroWait]=useState(false);useEffect(()=>{const t=setTimeout(()=>setIntroWait(true),1200);return()=>clearTimeout(t)},[]);
   const [introSeen,setIntroSeen]=useState(()=>{try{return sessionStorage.getItem('nx_intro')==='1'}catch(e){return false}});
   const [profile,setProfile]=useState(null);const [profileState,setProfileState]=useState('none');
   UNLOCK_ALL=!!(profile&&profile.role==='owner');
@@ -5068,7 +5053,7 @@ function App(){
   const buildNexaCtx=()=>{const o={view,q:dq||''};if(detail){o.script={title:detail.title,game:detail.game&&detail.game.name,source:detail.source||(detail.isUser?'Community':'ScriptBlox'),verified:!!detail.verified,key:!!detail.key,keyless:!!detail.keyless,patched:!!detail.isPatched,views:detail.views||0,desc:String(detail.description||'').slice(0,500)};o.code=NX_PAGE.code||''}return o};
   const askNexa=text=>{nexaCtxRef.current=buildNexaCtx();setNexaAsk({id:Date.now(),text});go('ai')};
   const go=v=>{if(v==='ai')nexaCtxRef.current=buildNexaCtx();document.body.style.overflow='';if(typeof v==='string'&&v.indexOf('u:')===0){setPname(v.slice(2));setView('profile')}else setView(v);setDetail(null);setOpen(false);window.scrollTo(0,0)};
-  const introDone=c=>{try{sessionStorage.setItem('nx_intro','1')}catch(e){}setIntroSeen(true);setMusicKick(k=>k+1);if(c==='login'||c==='signup'){setAuthTab(c);go('auth')}};
+  const introDone=c=>{try{sessionStorage.setItem('nx_intro','1')}catch(e){}setIntroSeen(true)};
   const totalUnread=Object.keys(unread).reduce((n,k)=>n+(unread[k]||0),0);
   const grid=['home','trending','newest','views','rated','updated','verified','keyless','fav'].includes(view);
   const mode=view;
@@ -5126,7 +5111,7 @@ function App(){
     <BottomNav view={view} go={go} onMenu={()=>setOpen(true)}/>
     <ScrollTop/>
     <MusicPlayer kick={musicKick} toast={toast} lift={view==='community'||view==='chat'}/>
-    {(authReady||introWait)&&!user&&!introSeen&&<Intro lang={lang} onLang={changeLang} onChoice={introDone}/>}
+    {authReady&&!user&&!introSeen&&<Intro onChoice={introDone}/>}
     {user&&profile&&showAvatar&&<AvatarModal user={user} profile={profile} onSaved={q=>setProfile(q)} onClose={()=>setShowAvatar(false)}/>}
     {user&&profileState==='missing'&&<UsernameModal user={user} onSaved={p=>{setProfile(p);setProfileState('ready')}}/>}
     <div className="fixed top-4 right-4 z-[70] space-y-2 pointer-events-none" aria-live="polite">{toasts.map(t=><div key={t.id} className={'toast glass rounded-lg px-4 py-3 text-sm pointer-events-auto '+(t.k==='ok'?'bg-green-500/20 border-green-400/40':t.k==='info'?'bg-blue-500/25 border-blue-400/40':'bg-red-500/20 border-red-400/40')}>{t.m}</div>)}</div>
