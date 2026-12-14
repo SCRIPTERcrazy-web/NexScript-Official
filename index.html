@@ -818,6 +818,16 @@ async function api(path,signal,opt){
   }
   throw new Error(kind==='429'?'Rate limited':'Network error');
 }
+// Resolves with the primary result, but if it is slow (>ms) takes the backup as soon as the backup answers. Used so crawlers and slow networks see content fast.
+function raceFirst(pri,fb,ms){
+  return new Promise((res,rej)=>{
+    let done=false,pErr=null,fOk=false,fVal,fErr=null,late=false;
+    const fin=v=>{if(!done){done=true;res(v)}};
+    pri.then(v=>fin({d:v,fb:false}),e=>{pErr=e;if(fOk)fin({d:fVal,fb:true});else if(fErr)rej(pErr)});
+    fb.then(v=>{fOk=true;fVal=v;if(pErr||late)fin({d:v,fb:true})},e=>{fErr=e;if(pErr&&!done)rej(pErr)});
+    setTimeout(()=>{late=true;if(fOk)fin({d:fVal,fb:true})},ms);
+  });
+}
 const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const abs=u=>!u?null:u.startsWith('/')?API+u:u;
 const IMG_HOSTS=['https://scriptblox.com',API];
@@ -1059,6 +1069,12 @@ function Grid({mode,query,filter,favs,onFav,onOpen,toast,cfg,refine,listOverride
     busy.current=true;setLoading(true);setErr(false);ac.current=new AbortController();
     try{
       let d;
+      if(mode==='home'&&pageRef.current===1&&!query&&filter==='all'&&!proxyOnly.current){
+        const sig=ac.current.signal;
+        const res=await raceFirst(api(u,sig,{immediate:true,timeout:15000}),api(FALLBACK.home,sig,{immediate:true,timeout:15000}),2500);
+        if(res.fb){proxyOnly.current=true;log('home list: proxy backup answered first')}
+        d=res.d;
+      }else
       try{d=await api(u,ac.current.signal,{immediate:pageRef.current===1,timeout:15000})}
       catch(e){
         if(e.name==='AbortError'||pageRef.current!==1||!FALLBACK[mode]||query||filter!=='all')throw e;
@@ -1632,7 +1648,7 @@ const DownloadPage=({toast})=><div className="page glass rounded-2xl p-8 md:p-12
 </div>;
 Object.assign(ID,{"Scroll down":"Scroll ke bawah","Type a script or game name":"Ketik nama script atau game","All done!":"Selesai!","Skip tutorial":"Lewati tutorial"});
 // ---------- Hand tutorial: tap a script, scroll, tap Copy, go back, type in search. No dark overlay, only a pointing hand. ----------
-const Tutorial=({onClose})=>{
+const TutorialRun=({onClose})=>{
   const [step,setStep]=useState('card');
   const [pos,setPos]=useState(null);
   const stepRef=useRef('card');
@@ -1710,6 +1726,17 @@ const Tutorial=({onClose})=>{
     {step==='done'&&<div className="nx-cap z-[95]" style={{top:'42%'}} role="status">{'\u2705 '}{tr('All done!')}</div>}
     {step!=='done'&&<button type="button" onClick={onClose} className="fixed left-1/2 -translate-x-1/2 z-[96] px-3 py-2 text-xs text-slate-300 underline underline-offset-2" style={{bottom:'calc(96px + env(safe-area-inset-bottom,0px))'}}>{tr('Skip tutorial')}</button>}
   </div>};
+const Tutorial=({onClose,auto})=>{
+  // When it opens by itself it waits for a real touch, click, key or wheel. Crawlers and idle page loads never see the hand.
+  const [armed,setArmed]=useState(!auto);
+  useEffect(()=>{
+    if(armed)return;
+    const go=()=>setArmed(true);
+    const ev=['pointerdown','touchstart','keydown','wheel'];
+    ev.forEach(n=>window.addEventListener(n,go,{once:true,passive:true}));
+    return()=>ev.forEach(n=>window.removeEventListener(n,go));
+  },[armed]);
+  return armed?<TutorialRun onClose={onClose}/>:null};
 const DownloadPopup=({onClose,onGo,onNever})=>{useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose()};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[onClose]);return <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/60" role="dialog" aria-modal="true" aria-label={tr("Download NexScript Now!")} onClick={onClose}>
   <div className="glass rounded-2xl p-6 max-w-sm w-full text-center relative glow-card" style={{background:'var(--side,#0a0f2c)'}} onClick={e=>e.stopPropagation()}>
     <button onClick={onClose} aria-label={tr("Close")} className="absolute top-3 right-3 text-slate-400 p-1"><Ic n="x" s={20}/></button>
@@ -5019,7 +5046,7 @@ function App(){
       const og=document.querySelector('meta[property="og:description"]');if(og)og.setAttribute('content',desc);
     }catch(e){}
   },[dq,detail&&detail.slug,view]);
-  const [dlPop,setDlPop]=useState(false);const [tour,setTour]=useState(false);
+  const [dlPop,setDlPop]=useState(false);const [tour,setTour]=useState(false);const [tourAuto,setTourAuto]=useState(true);
   const viewRef=useRef(view);useEffect(()=>{viewRef.current=view},[view]);
   useEffect(()=>{
     if(!DOWNLOAD_ON()||store.get('nx_dl_never',false))return;
@@ -5038,9 +5065,9 @@ function App(){
     if(['auth','download','videos','chat','community','ai'].indexOf(view)>=0)return;
     const st=readStats();
     if(st.xp>5||st.streak>1||store.get('nx_dl_last',0)>0){store.set('nx_tour',true);return}
-    const t=setTimeout(()=>setTour(true),1200);return()=>clearTimeout(t);
+    const t=setTimeout(()=>{setTourAuto(true);setTour(true)},1200);return()=>clearTimeout(t);
   },[authReady,user,introSeen,view,tour]);
-  useEffect(()=>{const h=()=>setTour(true);window.addEventListener('nx-tour',h);return()=>window.removeEventListener('nx-tour',h)},[]);
+  useEffect(()=>{const h=()=>{setTourAuto(false);setTour(true)};window.addEventListener('nx-tour',h);return()=>window.removeEventListener('nx-tour',h)},[]);
   const closeTour=useCallback(()=>{store.set('nx_tour',true);setTour(false)},[]);
   const toast=useCallback((m,k)=>{const id=Math.random();setToasts(t=>[...t,{id,m,k}]);setTimeout(()=>setToasts(t=>t.filter(x=>x.id!==id)),4000)},[]);
   useEffect(()=>{const h=()=>{const lv=levelOf(readStats().xp);if(lv>lvRef.current){lvRef.current=lv;setBurst(b=>b+1);toast(tr('Level up!')+' '+tr('Level')+' '+lv,'ok')}else lvRef.current=lv};window.addEventListener('nx-xp',h);return()=>window.removeEventListener('nx-xp',h)},[toast]);
@@ -5172,7 +5199,7 @@ function App(){
     <MainMenu open={open} onClose={()=>setOpen(false)} go={go} user={user} profile={profile} canReview={!!(profile&&(profile.role==='owner'||profile.role==='developer'))} onLogout={()=>{if(sb)sb.auth.signOut()}}/>
     <OfflineBar/>
     <FilterPanel open={fp} onClose={()=>setFp(false)} view={view} go={go} filter={filter} setFilter={setFilter} refine={refine} setRefine={setRefine} cfg={cfg} setCfg={setCfg} hasQuery={!!dq}/>
-    {tour&&<Tutorial onClose={closeTour}/>}
+    {tour&&<Tutorial auto={tourAuto} onClose={closeTour}/>}
     {dlPop&&!tour&&view!=='download'&&<DownloadPopup onClose={()=>setDlPop(false)} onGo={()=>{setDlPop(false);go('download')}} onNever={()=>{store.set('nx_dl_never',true);setDlPop(false)}}/>}
     {user&&<SecurityGate user={user} profile={profile} toast={toast}/>}
     {view!=='ai'&&view!=='community'&&view!=='chat'&&!open&&<NexaDock ctx={detail?{script:true,view}:{view,q:dq}} name={profile&&profile.username} onAsk={askNexa}/>}
