@@ -211,15 +211,6 @@ html[data-nxtheme]:not([data-nxtheme="default"]) #tint{--t1:rgba(var(--ac-rgb),.
 .nx-bn-ic[data-on="1"]{color:#0a0f2c;transform:translateY(-2px)}
 .nx-bn:active .nx-bn-ic{transform:scale(.9)}
 html.anim-off .nx-bn-ic,html.anim-reduced .nx-bn-ic{transition:none}
-.nx-hand{position:absolute;left:-24px;top:-6px;font-size:48px;line-height:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
-.nx-tap{animation:nxTap 1s ease-in-out infinite}
-.nx-swipe{animation:nxSwipe 1.6s ease-in-out infinite}
-.nx-ring{position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;border:2px solid rgba(96,165,250,.95);animation:nxRing 1.2s ease-out infinite}
-.nx-cap{position:fixed;left:50%;transform:translateX(-50%);white-space:nowrap;padding:7px 16px;border-radius:999px;background:rgba(10,15,44,.92);border:1px solid rgba(96,165,250,.5);color:#fff;font-size:13px;font-weight:600;pointer-events:none}
-@keyframes nxTap{0%,100%{transform:translateY(14px)}50%{transform:translateY(0)}}
-@keyframes nxSwipe{0%{transform:translateY(50px);opacity:0}20%{opacity:1}80%{opacity:1}100%{transform:translateY(-80px);opacity:0}}
-@keyframes nxRing{0%{transform:scale(.4);opacity:.95}100%{transform:scale(1.7);opacity:0}}
-html.anim-off .nx-tap,html.anim-reduced .nx-tap,html.anim-off .nx-swipe,html.anim-reduced .nx-swipe,html.anim-off .nx-ring,html.anim-reduced .nx-ring{animation:none}
 </style></head>
 <body><script>
 (function(){
@@ -698,7 +689,7 @@ if(/^\/(s\/[^/]+\/)?script\//.test(location.pathname))v='detail';
 if(window.NXScene){NXScene.setMode(m);NXScene.set(v)}
 var t=document.getElementById('tint');if(t){t.style.setProperty('--t1','rgba(59,130,246,.22)');t.style.setProperty('--t2','rgba(139,92,246,.18)');t.style.opacity='1'}})();
 </script>
-<div id="root" class="relative z-10"><main style="padding:24px;max-width:720px;margin:0 auto"><h1 style="font-size:28px;font-weight:700;color:#fff">NexScript - Roblox Script Hub</h1><p>NexScript is a free Roblox script discovery tool. Search, browse and copy scripts for your favorite games.</p><nav><a href="/trending">Trending scripts</a> &middot; <a href="/newest">Newest scripts</a> &middot; <a href="/rated">Top rated scripts</a></nav><noscript><p>Please enable JavaScript to search and copy Roblox scripts.</p></noscript></main></div>
+<div id="root" class="relative z-10"></div>
 <script type="text/babel">
 const {useState,useEffect,useLayoutEffect,useRef,useCallback,useMemo}=React;
 const useIso=typeof window!=='undefined'?useLayoutEffect:useEffect;
@@ -730,7 +721,7 @@ const gameSlugOf=x=>slugify(x&&x.game&&x.game.name)||'universal';
 const scriptPath=x=>x._path||(x.isUser?'/script/'+encodeURIComponent(x.slug):'/s/'+gameSlugOf(x)+'/script/'+encodeURIComponent(x.slug));
 const safeDec=t=>{try{return decodeURIComponent(t)}catch(e){return String(t)}};
 const stubScript=(slug,path)=>({slug,_id:slug,title:slug.replace(/-/g,' '),game:{name:''},_path:path,isUser:/^u-\d+$/.test(slug),uid:/^u-\d+$/.test(slug)?Number(slug.slice(2)):undefined});
-const PATH_VIEWS=['feed','videos','rewards','quiz','ai','wallet','review','trending','newest','views','rated','verified','keyless','fav','community','cscripts','chat','games','upload','guide','executors','legal','account','settings','about','donate','download','admin','dashboard','myscripts','appearance','security'];
+const PATH_VIEWS=['feed','videos','rewards','quiz','ai','wallet','review','trending','newest','views','rated','verified','keyless','fav','community','cscripts','chat','games','upload','guide','executors','status','legal','account','settings','about','donate','download','admin','dashboard','myscripts','appearance','security'];
 function parseLoc(){
   const p=location.pathname.replace(/\/+$/,'');
   let m=/^\/s\/[^/]+\/script\/([^/]+)$/.exec(p)||/^\/script\/([^/]+)$/.exec(p);
@@ -756,7 +747,7 @@ Object.assign(ID,{"Ask Nexa": "Tanya Nexa", "Ask for a code from your email on a
 Object.assign(ID,{"Copies": "Disalin", "Could not send the report.": "Laporan gagal dikirim.", "Dismiss": "Abaikan", "Does not work": "Tidak berfungsi", "Explore": "Jelajahi", "Log in to report a script.": "Masuk untuk melaporkan script.", "No notifications yet.": "Belum ada notifikasi.", "No published scripts yet.": "Belum ada script yang terbit.", "Optional: tell us more": "Opsional: ceritakan lebih lanjut", "Profile link copied!": "Tautan profil tersalin!", "Profile not found.": "Profil tidak ditemukan.", "Recent searches": "Pencarian terakhir", "Remove script": "Hapus script", "Report": "Laporkan", "Report sent. Thank you!": "Laporan terkirim. Terima kasih!", "Send report": "Kirim laporan", "Share profile": "Bagikan profil", "Something else": "Lainnya", "Spam or fake": "Spam atau palsu", "Steals accounts or data": "Mencuri akun atau data", "This profile is private.": "Profil ini privat.", "Why are you reporting this script?": "Kenapa kamu melaporkan script ini?", "Your script was approved": "Scriptmu disetujui", "Your script was rejected": "Scriptmu ditolak", "Notification": "Notifikasi"});
 Object.assign(ID,{"A code from your email for sign-ins from a new device.": "Kode dari emailmu untuk login dari perangkat baru.", "About this script": "Tentang script ini", "Abyss": "Abyss", "Accent color": "Warna aksen", "Account information": "Informasi akun", "Account settings": "Pengaturan akun", "Account visibility": "Visibilitas akun", "Active": "Aktif", "Activity": "Aktivitas", "Add a code from an app when you sign in.": "Tambah kode dari aplikasi saat login.", "Add your code": "Tambah kodemu", "Ambient": "Ambient", "Animated themes follow Settings > Animations. Turn animations to Reduced or Off to save battery.": "Tema animasi mengikuti Pengaturan > Animasi. Ubah ke Dikurangi atau Mati untuk hemat baterai.", "Applied": "Diterapkan", "Apply": "Terapkan", "Authenticator app": "Aplikasi autentikator", "Background": "Latar", "Be honest. Turn these on if they apply so people know what they are getting.": "Jujur ya. Aktifkan yang sesuai supaya orang tahu apa yang mereka dapat.", "Browse": "Jelajah", "Build your script page": "Susun halaman scriptmu", "Charcoal and blurple. Feels like home.": "Abu arang dan biru keunguan. Berasa di rumah.", "Check again": "Cek lagi", "Choose game": "Pilih game", "Christmas": "Natal", "Continue a draft": "Lanjutkan draf", "Control how your data is used and stored": "Atur bagaimana datamu dipakai dan disimpan", "Conversion": "Konversi", "Copied.": "Tersalin.", "Cosmic": "Kosmik", "Could not check your Discord verification.": "Tidak bisa mengecek verifikasi Discord.", "Could not copy.": "Tidak bisa menyalin.", "Could not get suggestions. Try again.": "Tidak bisa mendapat saran. Coba lagi.", "Could not read the clipboard.": "Tidak bisa membaca clipboard.", "Could not save. Run supabase-discord.sql first.": "Gagal menyimpan. Jalankan supabase-discord.sql dulu.", "Could not start the Discord check.": "Tidak bisa memulai cek Discord.", "Create new theme": "Buat tema baru", "Creator": "Kreator", "Customize": "Kustomisasi", "Customize your NexScript theme": "Atur tema NexScript-mu", "Dashboard": "Dasbor", "Deep blue canvas. The classic look.": "Kanvas biru tua. Tampilan klasik.", "Deep ocean night with drifting bioluminescent bubbles.": "Malam laut dalam dengan gelembung bercahaya yang melayang.", "Deep, rich, slow-moving ambient mesh gradient.": "Gradien mesh pekat yang bergerak pelan.", "Describe the features, how it works, and how people can use it...": "Jelaskan fitur, cara kerja, dan cara memakainya...", "Developer grid with a cursor spotlight.": "Grid developer dengan sorotan mengikuti kursor.", "Discord": "Discord", "Discord check failed. Please try again.": "Cek Discord gagal. Coba lagi.", "Discord verification is not set up yet.": "Verifikasi Discord belum diatur.", "Discord verified!": "Discord terverifikasi!", "Display name, avatar and password are in Account.": "Nama tampilan, avatar, dan sandi ada di Akun.", "Draft saved.": "Draf tersimpan.", "Drafts you save show up here.": "Draf yang kamu simpan muncul di sini.", "Edit": "Edit", "Email not verified yet": "Email belum terverifikasi", "Email verified": "Email terverifikasi", "Enter or comma to add. Paste a comma-separated list.": "Enter atau koma untuk menambah. Boleh tempel daftar dipisah koma.", "Every upload is reviewed before it goes live in Community Scripts.": "Setiap unggahan ditinjau dulu sebelum tayang di Script Komunitas.", "Executions": "Eksekusi", "Extra checks that keep someone with your Discord or Google account out of yours": "Pengecekan tambahan agar orang lain dengan akun Discord atau Googlemu tidak bisa masuk ke akunmu", "Features": "Fitur", "Festive greens and reds with real falling snow.": "Hijau dan merah meriah dengan salju turun.", "Filters": "Filter", "Follow the white rabbit. Digital rain included.": "Ikuti kelinci putih. Lengkap dengan hujan digital.", "For one game, its thumbnail is used automatically. Multi-game and universal scripts use a plain cover for now.": "Untuk satu game, thumbnail-nya dipakai otomatis. Script multi-game dan universal memakai sampul polos dulu.", "Game": "Game", "Game name or roblox.com/games/...": "Nama game atau roblox.com/games/...", "Go back": "Kembali", "Halloween": "Halloween", "How to use scripts": "Cara memakai script", "Inferno": "Inferno", "Interactive": "Interaktif", "Join our Discord server first, then check again.": "Gabung server Discord kami dulu, lalu cek lagi.", "Join server": "Gabung server", "Joined the NexScript Discord server": "Sudah gabung server Discord NexScript", "Key": "Key", "Key system": "Sistem key", "Latest scripts": "Script terbaru", "Library": "Pustaka", "Likes": "Suka", "Link Discord": "Hubungkan Discord", "Link again": "Hubungkan ulang", "Link your Discord account": "Hubungkan akun Discord", "Linked as": "Terhubung sebagai", "Live bats": "Kelelawar hidup", "Live embers": "Bara hidup", "Live glow": "Cahaya hidup", "Live rain": "Hujan hidup", "Live snow": "Salju hidup", "Live stars": "Bintang hidup", "Log in to open settings": "Masuk untuk membuka pengaturan", "Log in to see your dashboard": "Masuk untuk melihat dasbormu", "Log in to see your scripts": "Masuk untuk melihat scriptmu", "Lumina": "Lumina", "Matrix": "Matrix", "Mobile friendly": "Ramah HP", "More": "Lainnya", "Multi-Game": "Multi-Game", "My Scripts": "Script Saya", "Name your script": "Beri nama scriptmu", "New script": "Script baru", "New sign-in check": "Cek login baru", "NexScript": "NexScript", "Next: add your code": "Lanjut: tambah kodemu", "Next: review": "Lanjut: tinjau", "Nexus": "Nexus", "No description yet.": "Belum ada deskripsi.", "Not published yet": "Belum dipublikasikan", "Nothing to rank yet": "Belum ada yang diperingkat", "Oldest": "Terlama", "Only logged-in users can use this page.": "Hanya pengguna yang sudah masuk yang bisa memakai halaman ini.", "Open Account": "Buka Akun", "Other devices": "Perangkat lain", "Overview": "Ikhtisar", "Paste from clipboard": "Tempel dari clipboard", "Paste your Lua script. It is checked before it goes live.": "Tempel script Lua-mu. Dicek dulu sebelum tayang.", "Pending review": "Menunggu tinjauan", "Permanent": "Permanen", "Pick the Roblox game it is made for, or tell us it works everywhere.": "Pilih game Roblox tujuannya, atau bilang kalau bisa dipakai di mana saja.", "Preview": "Pratinjau", "Profile": "Profil", "Publish": "Publikasikan", "Publish your first script and top performers show up here.": "Publikasikan script pertamamu dan yang terbaik muncul di sini.", "Published": "Terbit", "Published!": "Terbit!", "Pumpkin orange on midnight purple, with floating dust and bats.": "Oranye labu di ungu tengah malam, dengan debu melayang dan kelelawar.", "Ranked by views": "Diurutkan berdasarkan views", "Rejected": "Ditolak", "Relaxing starfield drift.": "Medan bintang yang menenangkan.", "Resources": "Sumber daya", "Review and publish": "Tinjau dan publikasikan", "Save draft": "Simpan draf", "Saved scripts": "Script tersimpan", "Say what it does, like \"Auto Farm + ESP\". Skip the game name.": "Tulis fungsinya, misal \"Auto Farm + ESP\". Tidak perlu nama game.", "Script code": "Kode script", "Script details": "Detail script", "Script is for one Roblox game": "Script untuk satu game Roblox", "Scripts": "Script", "Search scripts...": "Cari script...", "Share your next script": "Bagikan scriptmu berikutnya", "Shown publicly with your script. Optional.": "Tampil publik bersama scriptmu. Opsional.", "Sign out every browser and app except this one.": "Keluar dari semua browser dan aplikasi kecuali yang ini.", "Sign out every browser and app except this one?": "Keluar dari semua browser dan aplikasi kecuali yang ini?", "Sign out others": "Keluarkan yang lain", "Sign-in security": "Keamanan login", "Signed out of your other devices.": "Perangkat lain sudah dikeluarkan.", "Soon": "Segera", "Specific Game": "Game Tertentu", "Step": "Langkah", "Submitted!": "Terkirim!", "Suggest with AI": "Saran dari AI", "Supports multiple Roblox games": "Mendukung beberapa game Roblox", "Tags": "Tag", "Tap a card to preview and apply a theme.": "Ketuk kartu untuk melihat dan menerapkan tema.", "The link expired. Please start again.": "Tautan kedaluwarsa. Mulai lagi.", "Themes": "Tema", "Themes are not available.": "Tema tidak tersedia.", "This Discord account is already linked to another NexScript account.": "Akun Discord ini sudah terhubung ke akun NexScript lain.", "This is how players will see it. Fill in the basics, the rest is optional.": "Begini pemain akan melihatnya. Isi dasarnya, sisanya opsional.", "This script looks like a cookie or webhook stealer. That is not allowed.": "Script ini terlihat seperti pencuri cookie atau webhook. Itu tidak diperbolehkan.", "To keep bots and alt accounts out, link your Discord account before you upload.": "Untuk menahan bot dan akun alt, hubungkan akun Discordmu sebelum mengunggah.", "Top performing scripts": "Script berperforma terbaik", "Type a tag or paste a comma-separated list": "Ketik tag atau tempel daftar dipisah koma", "Untitled": "Tanpa judul", "Upload Script": "Unggah Script", "Upload a script": "Unggah script", "Upload a script to reach more players and track it here.": "Unggah script untuk menjangkau lebih banyak pemain dan pantau di sini.", "Upload another": "Unggah lagi", "Upload your first script to get started.": "Unggah script pertamamu untuk memulai.", "Uploads in the last 30 days": "Unggahan 30 hari terakhir", "Use": "Pakai", "User ID": "ID Pengguna", "Verified email on Discord": "Email di Discord terverifikasi", "Verify your Discord first": "Verifikasi Discordmu dulu", "View all": "Lihat semua", "View your public profile": "Lihat profil publikmu", "Views": "Views", "Volcanic dark with rising ember particles.": "Gelap vulkanik dengan bara api yang naik.", "What it does and how to use it": "Fungsinya dan cara memakainya", "Where does your script work?": "Scriptmu jalan di mana?", "Works across any Roblox game": "Jalan di game Roblox apa saja", "Write a short description first and we will suggest tags and features for you.": "Tulis deskripsi singkat dulu, nanti kami sarankan tag dan fitur.", "You'll add the supported games in the next step.": "Game yang didukung ditambah di langkah berikutnya.", "YouTube": "YouTube", "Your Discord account is too new.": "Akun Discordmu terlalu baru.", "Your Discord email is not verified. Verify it in Discord, then try again.": "Email Discordmu belum terverifikasi. Verifikasi di Discord, lalu coba lagi.", "Your account info, sign-in security, and privacy controls": "Info akun, keamanan login, dan kontrol privasi", "Your own colors.": "Warnamu sendiri.", "Your profile is private.": "Profilmu privat.", "Your profile is visible to other users.": "Profilmu terlihat oleh pengguna lain.", "Your script is live in Community Scripts.": "Scriptmu sudah tayang di Script Komunitas.", "Your script will appear in Community Scripts after it is reviewed.": "Scriptmu akan tampil di Script Komunitas setelah ditinjau.", "characters": "karakter", "of": "dari", "optional": "opsional", "published": "terbit", "script": "script", "scripts": "script", "views": "views", "Custom": "Kustom", "Before you upload, you link your Discord account. We store your Discord ID, username, whether your email is verified and whether you joined our server. We never store your Discord email or password.": "Sebelum mengunggah, kamu menghubungkan akun Discord. Kami menyimpan ID Discord, username, status verifikasi emailmu, dan apakah kamu sudah gabung server kami. Kami tidak menyimpan email atau sandi Discordmu."});
 Object.assign(ID,{"Welcome to NexScript!": "Selamat datang di NexScript!", "Find, view and copy Roblox scripts in seconds. Here is a quick tour.": "Cari, lihat, dan salin script Roblox dalam hitungan detik. Yuk keliling sebentar.", "Search for a script": "Cari script", "Type a script, game or creator in the search bar, or pick a game from the Games page.": "Ketik nama script, game, atau kreator di kolom pencarian, atau pilih game dari halaman Game.", "Open a script": "Buka script", "Tap any card to see its details, rating and code. Verified means it was checked, Keyless means no key needed.": "Ketuk kartu mana saja untuk lihat detail, rating, dan kodenya. Verified berarti sudah dicek, Keyless berarti tanpa key.", "Copy and run it": "Salin dan jalankan", "Tap Copy Script, join the matching Roblox game, then paste it into your executor and run it.": "Ketuk Salin Script, masuk ke game Roblox yang sesuai, lalu tempel di executor dan jalankan.", "Never run a script that asks for your password or cookie.": "Jangan pernah menjalankan script yang meminta password atau cookie.", "Got it!": "Mengerti!", "Next": "Lanjut", "Skip tour": "Lewati tur", "New here? Take a quick tour of NexScript.": "Baru di sini? Ikuti tur singkat NexScript.", "Replay the tour": "Ulangi tur", "Daily message": "Pesan harian", "A short hello every morning and afternoon.": "Sapaan singkat tiap pagi dan sore."});
-Object.assign(ID,{"Search match": "Jenis pencarian", "Any match": "Cocok sebagian", "Exact match": "Cocok persis", "Exact match only filters ScriptBlox results. Rscripts results stay the same.": "Cocok persis hanya menyaring hasil ScriptBlox. Hasil Rscripts tetap sama.", "Show more": "Lihat semua", "Raw": "Raw", "How to run": "Cara menjalankan", "Open your executor": "Buka executor-mu", "Join the game": "Masuk ke game-nya", "Paste the script and run it": "Tempel script lalu jalankan", "Read the guide": "Baca panduan", "lines": "baris", "Tried it? Tell others if it worked.": "Udah dicoba? Kasih tau yang lain jalan atau nggak.", "Download failed": "Gagal mengunduh", "My executor": "Executor-ku", "Set as mine": "Jadikan executor-ku", "Hide scripts that may not run": "Sembunyikan script yang mungkin tidak jalan", "Marked as not working on your executor": "Ditandai tidak jalan di executor-mu", "Hiding only works for scripts that ScriptBlox marks with a not-working list.": "Penyembunyian hanya berlaku untuk script yang ditandai ScriptBlox punya daftar executor tidak jalan.", "On the Google screen you may see supabase.co. That is our login service (Supabase) and it is the real NexScript login.": "Di layar Google kamu mungkin lihat supabase.co. Itu layanan login kami (Supabase) dan itu login NexScript yang asli.", "The email may come from Supabase Auth, our login service. Check your spam folder too.": "Emailnya bisa datang dari Supabase Auth, layanan login kami. Cek juga folder spam.", "Follow creator": "Ikuti kreator", "Unfollow creator": "Berhenti ikuti kreator", "Follow game": "Ikuti game", "Unfollow game": "Berhenti ikuti game", "You will get a notification when new scripts appear.": "Kamu akan dapat notifikasi kalau ada script baru.", "Followed creators and games": "Kreator dan game yang diikuti", "You get a notification when new scripts appear. Turn on notifications in Account.": "Kamu dapat notifikasi kalau ada script baru. Aktifkan notifikasi di Akun.", "You follow no creators or games yet. Open a script and tap Follow.": "Kamu belum mengikuti kreator atau game. Buka script lalu ketuk Ikuti.", "Unfollow": "Berhenti ikuti"});
+Object.assign(ID,{"Search match": "Jenis pencarian", "Any match": "Cocok sebagian", "Exact match": "Cocok persis", "Exact match only filters ScriptBlox results. Rscripts results stay the same.": "Cocok persis hanya menyaring hasil ScriptBlox. Hasil Rscripts tetap sama.", "Show more": "Lihat semua", "Raw": "Raw", "How to run": "Cara menjalankan", "Open your executor": "Buka executor-mu", "Join the game": "Masuk ke game-nya", "Paste the script and run it": "Tempel script lalu jalankan", "Read the guide": "Baca panduan", "lines": "baris", "Tried it? Tell others if it worked.": "Udah dicoba? Kasih tau yang lain jalan atau nggak.", "Download failed": "Gagal mengunduh", "My executor": "Executor-ku", "Set as mine": "Jadikan executor-ku", "Hide scripts that may not run": "Sembunyikan script yang mungkin tidak jalan", "Marked as not working on your executor": "Ditandai tidak jalan di executor-mu", "Hiding only works for scripts that ScriptBlox marks with a not-working list.": "Penyembunyian hanya berlaku untuk script yang ditandai ScriptBlox punya daftar executor tidak jalan.", "Report this comment to the moderators?": "Laporkan komentar ini ke moderator?", "You already reported this comment.": "Kamu sudah melaporkan komentar ini.", "Reported. Thank you.": "Terkirim. Terima kasih.", "In your try-later list": "Ada di daftar Coba nanti", "Try later": "Coba nanti", "All systems working.": "Semua layanan berjalan.", "Some services are slow or down.": "Ada layanan yang lambat atau mati.", "The checks run from your device, so they show what you can reach right now.": "Pengecekan dijalankan dari perangkatmu, jadi hasilnya sesuai yang bisa kamu jangkau sekarang.", "Delete this comment?": "Hapus komentar ini?", "Deleted.": "Terhapus.", "Comment on": "Komentar di", "Delete comment": "Hapus komentar", "NexScript website and API": "Situs dan API NexScript", "ScriptBlox (through NexScript)": "ScriptBlox (lewat NexScript)", "Rscripts (through NexScript)": "Rscripts (lewat NexScript)", "ScriptBlox proxy": "Proxy ScriptBlox", "Database and login": "Database dan login", "In-game hub": "Hub dalam game", "Slow": "Lambat", "Down": "Mati", "Drawing the picture...": "Menggambar...", "The picture could not load. Try asking again.": "Gambarnya gagal dimuat. Coba minta lagi.", "Picture made by Nexa": "Gambar buatan Nexa", "Image limit reached. Try again in a minute.": "Batas gambar tercapai. Coba lagi semenit lagi.", "Could not make the picture. Try again.": "Gagal membuat gambar. Coba lagi.", "Explain with Nexa": "Jelasin pakai Nexa", "Explain again": "Jelasin lagi", "Nexa is reading the code...": "Nexa lagi baca kodenya...", "Written by AI, so it can be wrong. Do not rely on it alone.": "Ditulis AI, jadi bisa salah. Jangan jadikan satu-satunya acuan.", "Based on the first 5000 characters.": "Berdasarkan 5000 karakter pertama.", "Log in to ask Nexa.": "Login dulu untuk tanya Nexa.", "Could not get an explanation. Try again.": "Gagal mendapat penjelasan. Coba lagi.", "Nexa is busy right now. Try again in a minute.": "Nexa lagi sibuk. Coba lagi semenit lagi.", "Fill name and details with Nexa": "Isi nama dan detail pakai Nexa", "Nexa is working...": "Nexa lagi kerja...", "Nexa filled the empty fields. Check them before you publish.": "Nexa mengisi kolom yang kosong. Cek dulu sebelum publish.", "Only empty fields are filled. Your own text is never replaced.": "Hanya kolom kosong yang diisi. Tulisanmu sendiri tidak diganti.", "Follow limit reached": "Batas ikuti tercapai", "Try later list is full": "Daftar Coba nanti penuh", "Comment not found": "Komentar tidak ditemukan", "On the Google screen you may see supabase.co. That is our login service (Supabase) and it is the real NexScript login.": "Di layar Google kamu mungkin lihat supabase.co. Itu layanan login kami (Supabase) dan itu login NexScript yang asli.", "The email may come from Supabase Auth, our login service. Check your spam folder too.": "Emailnya bisa datang dari Supabase Auth, layanan login kami. Cek juga folder spam.", "Follow creator": "Ikuti kreator", "Unfollow creator": "Berhenti ikuti kreator", "Follow game": "Ikuti game", "Unfollow game": "Berhenti ikuti game", "You will get a notification when new scripts appear.": "Kamu akan dapat notifikasi kalau ada script baru.", "Followed creators and games": "Kreator dan game yang diikuti", "You get a notification when new scripts appear. Turn on notifications in Account.": "Kamu dapat notifikasi kalau ada script baru. Aktifkan notifikasi di Akun.", "You follow no creators or games yet. Open a script and tap Follow.": "Kamu belum mengikuti kreator atau game. Buka script lalu ketuk Ikuti.", "Unfollow": "Berhenti ikuti"});
 Object.assign(ID,{"Auto": "Otomatis", "Auto is on: Full graphics for your phone.": "Otomatis aktif: grafik Full untuk HP-mu.", "Auto is on: Reduced graphics to keep it smooth.": "Otomatis aktif: grafik dikurangi biar lancar.", "Auto is on: Animations are off to keep it smooth.": "Otomatis aktif: animasi dimatikan biar lancar.", "Lite mode": "Mode lite", "Turns off animations and heavy effects for slow phones.": "Matikan animasi dan efek berat untuk HP yang lemah.", "Graphics set to Reduced to keep things smooth.": "Grafik diturunkan ke Reduced biar tetap lancar.", "Graphics set to Off to keep things smooth.": "Grafik dimatikan (Off) biar tetap lancar.", "Does this script work?": "Script ini berfungsi?", "Works": "Berfungsi", "Not working": "Tidak berfungsi", "No votes yet": "Belum ada vote", "Log in to vote.": "Login dulu untuk vote.", "Could not save your vote.": "Vote gagal disimpan.", "say it works": "bilang berfungsi", "votes": "vote", "vote": "vote", "Starter": "Pemula", "Builder": "Pembuat", "Prolific": "Produktif", "Noticed": "Mulai dilirik", "Rising star": "Bintang baru", "Viral": "Viral", "Liked": "Disukai", "Admired": "Dikagumi", "Community icon": "Ikon komunitas", "Published scripts": "Script terbit", "Total views": "Total dilihat", "Followers": "Pengikut"});
 Object.assign(ID,{"Page not found": "Halaman tidak ditemukan", "This page does not exist or was moved.": "Halaman ini tidak ada atau sudah dipindah.", "Go home": "Ke beranda", "See trending": "Lihat trending", "You are offline. Some things will not load until you reconnect.": "Kamu sedang offline. Sebagian hal tidak akan termuat sampai tersambung lagi.", "Code check": "Cek kode", "Red flags found": "Ada tanda bahaya", "Be careful": "Hati-hati", "Worth knowing": "Perlu diketahui", "No obvious red flags": "Tidak ada tanda bahaya yang jelas", "This is a quick automatic check, not a guarantee. Never run a script that asks for your password or cookie.": "Ini cek otomatis singkat, bukan jaminan. Jangan jalankan script yang minta password atau cookie.", "Mentions the Roblox login cookie.": "Menyebut cookie login Roblox.", "Sends data to a webhook or a chat bot.": "Mengirim data ke webhook atau bot chat.", "Promises free Robux (usually a scam).": "Menjanjikan Robux gratis (biasanya penipuan).", "Looks up your IP address.": "Mencari alamat IP-mu.", "Mentions a password or login code.": "Menyebut password atau kode login.", "Makes web requests from the game.": "Membuat permintaan web dari game.", "Posts data to a website.": "Mengirim data ke situs web.", "Tries to run system commands or open files.": "Mencoba menjalankan perintah sistem atau membuka file.", "Loads and runs more code from the internet, so you cannot see everything it runs.": "Memuat dan menjalankan kode lain dari internet, jadi kamu tidak bisa lihat semua yang dijalankan.", "Uses low-level tricks that can hide what it does.": "Memakai trik tingkat rendah yang bisa menyembunyikan isinya.", "Writes or deletes files on your device.": "Menulis atau menghapus file di perangkatmu.", "Looks obfuscated, so it is hard to see what it does.": "Kodenya diacak (obfuscated), jadi sulit dilihat isinya.", "Collections": "Koleksi", "Add to collection": "Tambah ke koleksi", "No collections yet. Make your first one below.": "Belum ada koleksi. Buat yang pertama di bawah.", "New collection name": "Nama koleksi baru", "Create": "Buat", "Up to 20 collections.": "Maksimal 20 koleksi.", "All favorites": "Semua favorit", "scripts": "script", "Yes, delete": "Ya, hapus", "Delete collection": "Hapus koleksi", "This collection is empty": "Koleksi ini kosong", "Open a script and tap the book icon to add it here.": "Buka script lalu ketuk ikon buku untuk menambahkannya ke sini.", "Filters": "Filter", "Sort by": "Urutkan", "Source": "Sumber", "Minimum views": "Views minimum", "Posted": "Diposting", "Patched": "Patched", "All sources": "Semua sumber", "ScriptBlox": "ScriptBlox", "Rscripts": "Rscripts", "Any": "Semua", "100+": "100+", "1,000+": "1.000+", "10,000+": "10.000+", "Any time": "Kapan saja", "24 hours": "24 jam", "7 days": "7 hari", "30 days": "30 hari", "Show all": "Tampilkan semua", "Hide patched": "Sembunyikan patched", "Source, minimum views and posted only filter the scripts already loaded on this page.": "Sumber, views minimum, dan waktu posting hanya menyaring script yang sudah termuat di halaman ini.", "Reset": "Atur ulang", "Show results": "Lihat hasil", "Status": "Status", "Checks the server, the database tables and the SQL files you ran.": "Mengecek server, tabel database, dan file SQL yang sudah kamu jalankan.", "Run checks": "Jalankan cek", "Push key": "Kunci push", "Nexa endpoint": "Endpoint Nexa", "Script list": "Daftar script", "Database": "Database", "Profiles": "Profil", "Push subscriptions": "Langganan push", "Discord links": "Tautan Discord", "Notifications": "Notifikasi", "Reports": "Laporan", "Follows": "Follow", "Votes table": "Tabel vote", "Votes view": "View vote", "Daily message switch": "Saklar pesan harian", "Scripts waiting review": "Script menunggu review", "Send to PC": "Kirim ke PC", "Code copied. Paste it into a chat or email you open on your PC.": "Kode disalin. Tempel ke chat atau email yang kamu buka di PC."});
 Object.assign(ID,{"Something went wrong. Try again.": "Ada yang salah. Coba lagi.", "Inappropriate language": "Bahasa tidak pantas", "Slow down": "Pelan-pelan dulu", "Choose a username first": "Pilih username dulu", "Too many requests": "Terlalu banyak permintaan", "You have too many open requests": "Permintaan terbukamu terlalu banyak", "This request is closed": "Permintaan ini sudah ditutup", "Script not found": "Script tidak ditemukan", "Not allowed": "Tidak diizinkan", "Comments": "Komentar", "Write a comment...": "Tulis komentar...", "Post": "Kirim", "Log in to comment.": "Login dulu untuk berkomentar.", "No comments yet.": "Belum ada komentar.", "Requests": "Permintaan", "Request a script": "Minta script", "Top": "Teratas", "New": "Terbaru", "Script title": "Judul script", "Game (optional)": "Game (opsional)", "Details (optional)": "Detail (opsional)", "Send request": "Kirim permintaan", "Vote": "Vote", "Done": "Selesai", "Mark done": "Tandai selesai", "Reopen": "Buka lagi", "Log in to request a script.": "Login dulu untuk minta script.", "Write at least 3 characters.": "Tulis minimal 3 karakter.", "The request board is not ready yet.": "Papan permintaan belum siap.", "Please try again later.": "Coba lagi nanti.", "No requests yet. Be the first!": "Belum ada permintaan. Jadilah yang pertama!", "Leaderboard": "Papan peringkat", "Your rank": "Peringkatmu", "No one is on the leaderboard yet.": "Belum ada yang masuk papan peringkat.", "Blocked users": "Pengguna diblokir", "You have not blocked anyone.": "Kamu belum memblokir siapa pun.", "Unblock": "Buka blokir", "User unblocked.": "Blokir dibuka.", "Could not unblock.": "Gagal membuka blokir.", "Block user": "Blokir pengguna", "Block?": "Blokir?", "Could not block this user.": "Gagal memblokir pengguna ini.", "User blocked. You will not see their messages.": "Pengguna diblokir. Pesannya tidak akan terlihat olehmu.", "Comments table": "Tabel komentar", "Requests table": "Tabel permintaan", "XP table": "Tabel XP", "Blocks table": "Tabel blokir"});
@@ -817,16 +808,6 @@ async function api(path,signal,opt){
     if(t<MAX-1) await sleep(delay);
   }
   throw new Error(kind==='429'?'Rate limited':'Network error');
-}
-// Resolves with the primary result, but if it is slow (>ms) takes the backup as soon as the backup answers. Used so crawlers and slow networks see content fast.
-function raceFirst(pri,fb,ms){
-  return new Promise((res,rej)=>{
-    let done=false,pErr=null,fOk=false,fVal,fErr=null,late=false;
-    const fin=v=>{if(!done){done=true;res(v)}};
-    pri.then(v=>fin({d:v,fb:false}),e=>{pErr=e;if(fOk)fin({d:fVal,fb:true});else if(fErr)rej(pErr)});
-    fb.then(v=>{fOk=true;fVal=v;if(pErr||late)fin({d:v,fb:true})},e=>{fErr=e;if(pErr&&!done)rej(pErr)});
-    setTimeout(()=>{late=true;if(fOk)fin({d:fVal,fb:true})},ms);
-  });
 }
 const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const abs=u=>!u?null:u.startsWith('/')?API+u:u;
@@ -1032,7 +1013,7 @@ function Grid({mode,query,filter,favs,onFav,onOpen,toast,cfg,refine,listOverride
   const C=cfg||DEFAULT_CFG;
   const exact=!!(query&&refine&&refine.exact);
   const me=useMyExec();const hideMe=!!(me&&me.hide);
-  const key=[mode,query,filter,C.mode,C.perPage,C.hidePatched,exact,hideMe?me.name:''].join('|');const keyRef=useRef(key);const proxyOnly=useRef(false);
+  const key=[mode,query,filter,C.mode,C.perPage,C.hidePatched,exact,hideMe?me.name:''].join('|');const keyRef=useRef(key);
   const url=useCallback(p=>{
     if(mode==='fav')return null;
     // filters are applied by the API (no client-side filtering)
@@ -1043,11 +1024,10 @@ function Grid({mode,query,filter,favs,onFav,onOpen,toast,cfg,refine,listOverride
     if(filter==='hub'){const hs={newest:'newest',rated:'rated',updated:'newest'}[mode]||'views';return p===1?`/api/filter?filter=hub&sort=${hs}&pages=3`:null}
     if(mode==='trending'&&p===1)return '/api/trending?mode='+C.mode+max;
     const m={trending:'&sortBy=views&order=desc',newest:'&sortBy=createdAt&order=desc',updated:'&sortBy=updatedAt&order=desc',views:'&sortBy=views&order=desc',rated:'&sortBy=likeCount&order=desc',verified:'&verified=1',keyless:'&keyless=1',home:''}[mode]||'';
-    if(proxyOnly.current&&mode==='home')return `/api/fetch?page=${p}&mode=${C.mode}${max}`;   // backup when /api/all-scripts is down
     return `/api/all-scripts?browse=1&page=${p}&mode=${C.mode}${m}${f}${pat}${max}`;
   },[mode,query,filter,C.mode,C.perPage,C.hidePatched,exact]);
   useEffect(()=>{
-    keyRef.current=key;proxyOnly.current=false;if(ac.current)ac.current.abort();
+    keyRef.current=key;if(ac.current)ac.current.abort();
     seen.current=new Set();pageRef.current=1;moreRef.current=mode!=='fav';busy.current=false;
     setItems([]);setMore(moreRef.current);setLoading(false);setErr(false);depth.current=0;
     return()=>{if(ac.current)ac.current.abort()};
@@ -1061,7 +1041,7 @@ function Grid({mode,query,filter,favs,onFav,onOpen,toast,cfg,refine,listOverride
     if(hideMe&&execBlocked(x,me))return false;
     return true;
   },[filter,mode,C.hidePatched,hideMe,me]);
-  const FALLBACK={views:'/api/views?pages=1',rated:'/api/rated?pages=1',newest:'/api/newest?pages=1',home:'/api/fetch?page=1&mode='+C.mode+'&max='+C.perPage};
+  const FALLBACK={views:'/api/views?pages=1',rated:'/api/rated?pages=1',newest:'/api/newest?pages=1'};
   const load=useCallback(async()=>{
     if(busy.current||!moreRef.current)return;
     const u=url(pageRef.current);if(!u)return;
@@ -1069,21 +1049,15 @@ function Grid({mode,query,filter,favs,onFav,onOpen,toast,cfg,refine,listOverride
     busy.current=true;setLoading(true);setErr(false);ac.current=new AbortController();
     try{
       let d;
-      if(mode==='home'&&pageRef.current===1&&!query&&filter==='all'&&!proxyOnly.current){
-        const sig=ac.current.signal;
-        const res=await raceFirst(api(u,sig,{immediate:true,timeout:15000}),api(FALLBACK.home,sig,{immediate:true,timeout:15000}),2500);
-        if(res.fb){proxyOnly.current=true;log('home list: proxy backup answered first')}
-        d=res.d;
-      }else
       try{d=await api(u,ac.current.signal,{immediate:pageRef.current===1,timeout:15000})}
       catch(e){
         if(e.name==='AbortError'||pageRef.current!==1||!FALLBACK[mode]||query||filter!=='all')throw e;
-        log('primary endpoint failed, trying fallback',FALLBACK[mode]);if(mode==='home')proxyOnly.current=true;d=await api(FALLBACK[mode],ac.current.signal,{immediate:true,timeout:15000});
+        log('primary endpoint failed, trying fallback',FALLBACK[mode]);d=await api(FALLBACK[mode],ac.current.signal,{immediate:true,timeout:15000});
       }
       if(myKey!==keyRef.current)return;
       const r=pick(d);let list=r.list;
       if(!list.length&&pageRef.current===1&&FALLBACK[mode]&&!query&&filter==='all'){
-        log('empty result, trying fallback',FALLBACK[mode]);if(mode==='home')proxyOnly.current=true;const d2=await api(FALLBACK[mode],ac.current.signal,{immediate:true,timeout:15000});if(myKey!==keyRef.current)return;list=pick(d2).list;
+        log('empty result, trying fallback',FALLBACK[mode]);const d2=await api(FALLBACK[mode],ac.current.signal,{immediate:true,timeout:15000});if(myKey!==keyRef.current)return;list=pick(d2).list;
       }
       const raw=list.length;
       list=list.filter(okItem);
@@ -1158,19 +1132,60 @@ function checkCode(code){
 }
 function CodeCheck({code}){
   const list=useMemo(()=>checkCode(code),[code]);
+  const [ex,setEx]=useState('');const [busy,setBusy]=useState(false);const [err,setErr]=useState('');
+  useEffect(()=>{setEx('');setErr('')},[code]);
   const top=list.length?list[0].lvl:-1;
   const col=top===2?'#f87171':top===1?'#fbbf24':top===0?'#60a5fa':'#4ade80';
   const head=top===2?"Red flags found":top===1?"Be careful":top===0?"Worth knowing":"No obvious red flags";
+  const explain=async()=>{
+    if(busy)return;setBusy(true);setErr('');
+    try{
+      if(!sb||!ADMIN_API)throw new Error('off');
+      const {data:{session}}=await sb.auth.getSession();
+      if(!session){setErr(tr("Log in to ask Nexa."));return}
+      const r=await fetch(ADMIN_API+'/api/ai-chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({task:'explain',code:String(code||'').slice(0,5000),lang:LANG})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.explain){setErr(r.status===429?tr("Nexa is busy right now. Try again in a minute."):tr("Could not get an explanation. Try again."));return}
+      setEx(String(j.explain));
+    }catch(e){setErr(tr("Could not get an explanation. Try again."))}finally{setBusy(false)}
+  };
   return <div className="glass rounded-2xl p-4 space-y-2">
     <div className="flex items-center gap-2"><Ic n="shield" s={16}/><span className="text-sm font-semibold" style={{color:col}}>{tr("Code check")}: {tr(head)}</span></div>
     {list.length>0&&<ul className="space-y-1.5">{list.map((f,i)=><li key={i} className="flex gap-2 text-xs text-slate-300"><i className="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0" style={{background:f.lvl===2?'#f87171':f.lvl===1?'#fbbf24':'#60a5fa'}}/><span>{tr(f.t)}</span></li>)}</ul>}
+    <div className="pt-1"><button type="button" onClick={explain} disabled={busy} className="px-3 py-1.5 rounded-lg glass text-xs text-slate-200 disabled:opacity-60">{busy?tr("Nexa is reading the code..."):ex?tr("Explain again"):tr("Explain with Nexa")}</button></div>
+    {err&&<p className="text-xs text-amber-300" role="alert">{err}</p>}
+    {ex&&<div className="rounded-xl bg-black/20 p-3 space-y-1">{ex.split('\n').map((l,i)=>/^[A-Z][A-Z ]{3,}:\s*$/.test(l.trim())?<p key={i} className="text-xs font-bold text-white pt-1">{l.trim()}</p>:l.trim()?<p key={i} className="text-xs text-slate-300 whitespace-pre-wrap break-words">{l}</p>:null)}<p className="text-[11px] text-slate-500 pt-1">{tr("Written by AI, so it can be wrong. Do not rely on it alone.")}{String(code||'').length>5000?' '+tr("Based on the first 5000 characters."):''}</p></div>}
     <p className="text-xs text-slate-500">{tr("This is a quick automatic check, not a guarantee. Never run a script that asks for your password or cookie.")}</p></div>;
 }
 
 // ---------- collections (saved on this device) ----------
 const CL_KEY='nx_colls';
 const clGet=()=>{const v=store.get(CL_KEY,[]);return Array.isArray(v)?v:[]};
-const clSave=v=>store.set(CL_KEY,v);
+// Collections live on the phone first. When you are logged in (and supabase-tahap4.sql ran) they also sync to your account.
+// Rules: edits on this phone are "dirty" until they are uploaded; if the account copy changed from another device we take it,
+// and if both changed (or this phone never synced) we merge them without losing anything.
+const CL_AT='nx_colls_at',CL_DIRTY='nx_colls_dirty';
+const CLOUD={user:null,timer:null,busy:false};
+const clMerge=(a,b)=>{const map=new Map();(a||[]).concat(b||[]).forEach(c=>{if(!c||!c.id)return;const cur=map.get(c.id);if(!cur){map.set(c.id,Object.assign({},c,{items:(c.items||[]).slice()}));return}const seen=new Set(cur.items.map(x=>x.slug));(c.items||[]).forEach(x=>{if(x&&!seen.has(x.slug)){cur.items.push(x);seen.add(x.slug)}});cur.items=cur.items.slice(0,200)});return Array.from(map.values()).slice(0,20)};
+async function cloudFlush(){
+  if(!sb||!CLOUD.user||CLOUD.busy)return;CLOUD.busy=true;
+  try{const r=await sb.from('user_collections').upsert({user_id:CLOUD.user,data:clGet()}).select('updated_at').single();if(!r.error&&r.data){store.set(CL_AT,r.data.updated_at);store.set(CL_DIRTY,false)}}catch(e){}
+  CLOUD.busy=false;
+}
+function cloudPush(){if(!sb||!CLOUD.user)return;clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(cloudFlush,1500)}
+async function cloudPull(){
+  if(!sb||!CLOUD.user)return;
+  try{
+    const r=await sb.from('user_collections').select('data,updated_at').maybeSingle();
+    if(r.error)return;
+    const local=clGet(),at=store.get(CL_AT,''),dirty=!!store.get(CL_DIRTY,false)||(!at&&local.length>0);
+    if(!r.data){if(local.length)cloudFlush();return}
+    const rem=Array.isArray(r.data.data)?r.data.data:[];
+    if(dirty){if(r.data.updated_at!==at){store.set(CL_KEY,clMerge(local,rem));window.dispatchEvent(new Event('nx-colls'))}cloudFlush();return}
+    if(r.data.updated_at!==at){store.set(CL_KEY,rem);store.set(CL_AT,r.data.updated_at);window.dispatchEvent(new Event('nx-colls'))}
+  }catch(e){}
+}
+const clSave=v=>{store.set(CL_KEY,v);store.set(CL_DIRTY,true);cloudPush()};
 const clTrim=x=>{try{return JSON.parse(JSON.stringify(x,(k,v)=>(k==='script'||k==='code'||k==='luaCode')?undefined:v))}catch(e){return{slug:x.slug,title:x.title}}};
 function CollectionBtn({s,toast}){
   const [open,setOpen]=useState(false);const [cl,setCl]=useState(clGet);const [nm,setNm]=useState('');
@@ -1193,6 +1208,7 @@ function CollectionBtn({s,toast}){
 function CollectionsBar({sel,setSel}){
   const [cl,setCl]=useState(clGet);const [ask,setAsk]=useState(false);
   useEffect(()=>{setCl(clGet());setAsk(false)},[sel]);
+  useEffect(()=>{const f=()=>setCl(clGet());window.addEventListener('nx-colls',f);return()=>window.removeEventListener('nx-colls',f)},[]);
   if(!cl.length)return null;
   const cur=cl.find(c=>c.id===sel);
   const del=()=>{const n=clGet().filter(c=>c.id!==sel);clSave(n);setCl(n);setSel('');setAsk(false)};
@@ -1270,7 +1286,7 @@ function StatusPanel(){
 
 
 // ---------- server error -> friendly text ----------
-const SRV_ERR=['Inappropriate language','Slow down','Choose a username first','Too many requests','You have too many open requests','This request is closed','Script not found','Not allowed'];
+const SRV_ERR=['Inappropriate language','Slow down','Choose a username first','Too many requests','You have too many open requests','This request is closed','Script not found','Not allowed','Follow limit reached','Try later list is full','Comment not found'];
 const srvErr=e=>{const m=String((e&&e.message)||'');const k=SRV_ERR.find(x=>m.indexOf(x)>=0);return k?tr(k):tr('Something went wrong. Try again.')};
 
 // ---------- comments on community scripts (needs supabase-comments.sql) ----------
@@ -1293,8 +1309,10 @@ function CommentSection({slug,user,profile,toast}){
     setBusy(false);
     if(r.error){toast(srvErr(r.error));return}
     setList(l=>[r.data].concat(l||[]));setText('');
+    if(/^u-/.test(slug))cmNotify({kind:'comment',id:r.data.id});
   };
   const del=async c=>{const r=await sb.from('script_comments').delete().eq('id',c.id);if(r.error){toast(srvErr(r.error));return}setList(l=>l.filter(x=>x.id!==c.id))};
+  const report=async c=>{if(!window.confirm(tr('Report this comment to the moderators?')))return;const r=await sb.from('comment_reports').insert({comment_id:c.id});if(r.error){toast(r.error.code==='23505'?tr('You already reported this comment.'):srvErr(r.error));return}toast(tr('Reported. Thank you.'),'ok')};
   if(list===null)return null;
   const vis=list.filter(c=>!blocked.has(c.user_id));
   return <div className="glass rounded-2xl p-4 space-y-3">
@@ -1307,7 +1325,8 @@ function CommentSection({slug,user,profile,toast}){
     <div className="space-y-3">{vis.map(c=><div key={c.id} className="flex gap-3">
       <Avatar name={c.author} role={c.role} size={32}/>
       <div className="min-w-0 flex-1"><div className="flex items-baseline gap-2 flex-wrap"><span className="text-sm font-semibold text-blue-300">{c.display_name||c.author}</span><RoleBadge role={c.role}/><span className="text-[10px] text-slate-500">{ago(c.created_at)}</span>
-        {(c.user_id===(user&&user.id)||staff)&&<button type="button" onClick={()=>del(c)} aria-label={tr("Delete")} className="ml-auto text-slate-500 hover:text-red-300"><Ic n="trash" s={14}/></button>}</div>
+        <span className="ml-auto flex items-center gap-3">{user&&c.user_id!==user.id&&<button type="button" onClick={()=>report(c)} aria-label={tr("Report")} title={tr("Report")} className="text-slate-500 hover:text-amber-300"><Ic n="shield" s={13}/></button>}
+        {(c.user_id===(user&&user.id)||staff)&&<button type="button" onClick={()=>del(c)} aria-label={tr("Delete")} className="text-slate-500 hover:text-red-300"><Ic n="trash" s={14}/></button>}</span></div>
         <p className="text-sm text-slate-200 break-words whitespace-pre-wrap">{c.body}</p></div></div>)}</div>
   </div>;
 }
@@ -1396,6 +1415,63 @@ function Leaderboard({profile}){
 }
 
 // ---------- blocked users (Settings; needs supabase-blocks.sql) ----------
+function LaterChip({s,full,user,toast}){
+  const [on,setOn]=useState(null);const [busy,setBusy]=useState(false);
+  const src=s.isUser?'NexScript':((full.source||s.source)==='RScripts'?'RScripts':'ScriptBlox');
+  const slug=String(s.slug||'').slice(0,200);
+  useEffect(()=>{let dead=false;if(!sb||!user||!slug){setOn(null);return}
+    sb.from('watch_later').select('slug').eq('source',src).eq('slug',slug).maybeSingle().then(r=>{if(!dead)setOn(r.error?null:!!r.data)},()=>{});
+    return()=>{dead=true}},[user&&user.id,src,slug]);
+  if(!user||on===null||!slug)return null;
+  const toggle=async()=>{
+    if(busy)return;setBusy(true);
+    const r=on?await sb.from('watch_later').delete().eq('source',src).eq('slug',slug):await sb.from('watch_later').insert({user_id:user.id,source:src,slug,title:String(full.title||s.title||'').slice(0,120),game:String((full.game&&full.game.name)||'').slice(0,80)});
+    setBusy(false);
+    if(r.error){toast(srvErr(r.error));return}
+    setOn(!on);
+  };
+  return <div><button type="button" disabled={busy} aria-pressed={on} onClick={toggle} className={'px-3 py-1.5 rounded-full text-xs '+(on?'bg-cyan-400/20 border border-cyan-400 text-cyan-200':'glass text-slate-200')}>{on?tr("In your try-later list"):tr("Try later")}</button></div>;
+}
+function TryLaterCard({user,onOpen,toast}){
+  const [rows,setRows]=useState(null);
+  useEffect(()=>{let dead=false;if(!sb||!user){setRows(null);return}
+    sb.from('watch_later').select('source,slug,title,game,created_at').order('created_at',{ascending:false}).limit(100).then(r=>{if(!dead)setRows(r.error?null:(r.data||[]))},()=>{});
+    return()=>{dead=true}},[user&&user.id]);
+  if(!user||rows===null||rows.length===0)return null;
+  const open=x=>onOpen(Object.assign(stubScript(x.slug,'/script/'+x.slug),{title:x.title||x.slug,game:{name:x.game||''}},x.source==='NexScript'?{}:{source:x.source}));
+  const del=async x=>{const r=await sb.from('watch_later').delete().eq('source',x.source).eq('slug',x.slug);if(r.error){toast(srvErr(r.error));return}setRows(l=>l.filter(y=>!(y.source===x.source&&y.slug===x.slug)))};
+  return <div className="glass rounded-2xl p-4 mb-3 space-y-2"><h2 className="hd text-base text-white">{tr("Try later")} ({rows.length})</h2>
+    <div className="space-y-2">{rows.map(x=><div key={x.source+':'+x.slug} className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2"><button type="button" onClick={()=>open(x)} className="min-w-0 flex-1 text-left"><span className="block text-sm text-white truncate">{x.title||x.slug}</span><span className="block text-[11px] text-slate-400 truncate">{x.game||x.source}</span></button><button type="button" onClick={()=>del(x)} aria-label={tr("Remove")} className="text-slate-500 hover:text-red-300 shrink-0"><Ic n="trash" s={14}/></button></div>)}</div></div>;
+}
+function StatusPage(){
+  const [rows,setRows]=useState(null);const [busy,setBusy]=useState(false);const [at,setAt]=useState(0);
+  const run=useCallback(async()=>{
+    setBusy(true);
+    const lim=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+    const timed=async fn=>{const t0=performance.now();try{const r=await fn();return Object.assign({ms:Math.round(performance.now()-t0)},r)}catch(e){return{ms:Math.round(performance.now()-t0),up:false,note:String(e&&e.message||'offline').slice(0,40)}}};
+    const bust='&t='+Date.now();
+    const site=await timed(async()=>{const r=await lim(fetch(ADMIN_API+'/api/all-scripts?browse=1&max=1&sortBy=views&order=desc'+bust),12000);if(!r.ok)return{up:false,note:'HTTP '+r.status};const j=await r.json();const m=j.meta||{};return{up:true,sbOk:!!m.sbOk,rscOk:!!m.rscOk,src:m.sbSource||''}});
+    const [proxy,db,hub]=await Promise.all([
+      timed(async()=>{const r=await lim(fetch(API+'/api/executors?t='+Date.now()),12000);return{up:r.ok,note:r.ok?'':'HTTP '+r.status}}),
+      timed(async()=>{if(!sb)return{up:false,note:'off'};const r=await lim(sb.from('script_comments').select('id').limit(1),12000);return{up:!!r.status&&r.status<500}}),
+      timed(async()=>{const r=await lim(fetch(ADMIN_API+'/api/hub?feed=trending&page=1'+bust),12000);if(!r.ok)return{up:false,note:'HTTP '+r.status};const j=await r.json();return{up:!!(j&&j.ok&&j.results&&j.results.length),note:j&&j.results?j.results.length+' scripts':''}}),
+    ]);
+    const sbRow={ms:site.ms,up:site.up&&site.sbOk,note:site.up&&site.sbOk&&site.src?(site.src==='direct'?'direct':'via proxy'):(site.note||'')};
+    const rsRow={ms:site.ms,up:site.up&&site.rscOk,note:site.note||''};
+    setRows([['NexScript website and API',site],['ScriptBlox (through NexScript)',sbRow],['Rscripts (through NexScript)',rsRow],['ScriptBlox proxy',proxy],['Database and login',db],['In-game hub',hub]]);
+    setAt(Date.now());setBusy(false);
+  },[]);
+  useEffect(()=>{run()},[run]);
+  const lv=r=>!r.up?'down':(r.ms>=2500?'slow':'up');
+  const all=rows?rows.every(x=>lv(x[1])==='up'):false;
+  const col={up:'#4ade80',slow:'#facc15',down:'#f87171'};
+  const lab={up:'Working',slow:'Slow',down:'Down'};
+  return <div className="page space-y-4"><div className="glass rounded-2xl p-5 glow-card"><h1 className="hd text-2xl text-white">{tr("Status")}</h1>
+    <p className="text-sm mt-2" style={{color:rows?(all?'#86efac':'#fde68a'):'#94a3b8'}}>{rows?(all?tr("All systems working."):tr("Some services are slow or down.")):tr("Checking...")}</p></div>
+    <div className="space-y-2">{(rows||[]).map(([name,r])=>{const l=lv(r);return <div key={name} className="glass rounded-xl px-4 py-3 flex items-center gap-3"><span className="w-2.5 h-2.5 rounded-full shrink-0" style={{background:col[l]}}/><div className="min-w-0 flex-1"><p className="text-sm text-white">{tr(name)}</p>{r.note&&<p className="text-[11px] text-slate-500 truncate">{r.note}</p>}</div><span className="text-xs shrink-0" style={{color:col[l]}}>{tr(lab[l])}{r.up?' - '+r.ms+' ms':''}</span></div>})}</div>
+    <div className="flex items-center gap-3"><button type="button" disabled={busy} onClick={run} className="px-4 py-2 rounded-lg glass text-sm text-slate-200 disabled:opacity-50">{busy?tr("Checking..."):tr("Check again")}</button>{at>0&&<span className="text-[11px] text-slate-500">{new Date(at).toLocaleTimeString()}</span>}</div>
+    <p className="text-xs text-slate-500">{tr("The checks run from your device, so they show what you can reach right now.")} Powered by ScriptBlox.com</p></div>;
+}
 function FollowChips({owner,gid,gameName,src,user,toast}){
   const [rows,setRows]=useState(null);const [busy,setBusy]=useState(false);
   useEffect(()=>{let dead=false;if(!sb||!user){setRows(null);return}
@@ -1540,7 +1616,7 @@ useEffect(() => {
   const aboutTxt=String(full.description||'').trim();
   const cslug=s.isUser?s.slug:((full.source||s.source)==='RScripts'?'rs-':'sb-')+String(s.slug||'').slice(0,200);
   return <div className="page space-y-5">
-    <div className="flex items-center justify-between"><button data-tut="back" onClick={back} aria-label="Go back" className="flex items-center gap-1 text-blue-300 hover:text-white py-2"><Ic n="back"/>{tr("Back")}</button>
+    <div className="flex items-center justify-between"><button onClick={back} aria-label="Go back" className="flex items-center gap-1 text-blue-300 hover:text-white py-2"><Ic n="back"/>{tr("Back")}</button>
       <div className="flex items-center gap-2">{s.isUser&&<ReportBtn s={s} user={user} toast={toast}/>}<button onClick={share} aria-label="Share" className="flex items-center gap-2 px-4 py-2 rounded-lg glass text-sm hover:border-blue-400"><Ic n="share" s={16}/>{shared?tr("Link copied!"):tr("Share")}</button></div></div>
     <div className="glass rounded-2xl overflow-hidden glow-card"><div className="relative"><Thumb s={full}/><div className="absolute left-3 top-3 flex items-center gap-3 rounded-lg px-2.5 py-1 text-xs font-semibold text-white" style={{background:'rgba(0,0,0,.55)'}}><span className="inline-flex items-center gap-1"><Ic n="eye" s={12}/>{fmt(full.views)}</span>{full.executes>0&&<span className="inline-flex items-center gap-1"><Ic n="bolt" s={12}/>{fmt(full.executes)}</span>}</div></div>
       <div className="p-5 space-y-3"><div className="flex justify-between gap-3"><h1 className="hd text-2xl font-bold text-white">{full.title}</h1>
@@ -1549,6 +1625,7 @@ useEffect(() => {
         <Badges s={full}/>
         {full.keyLink&&safeHttpUrl(full.keyLink)&&<div className="flex flex-wrap items-center gap-2"><a href={safeHttpUrl(full.keyLink)} target="_blank" rel="noopener noreferrer nofollow" className="px-4 py-2 rounded-lg text-sm font-semibold border border-amber-400/50 text-amber-200 bg-amber-400/10">{tr("Get key")} {'\u2197'}</a><span className="text-[11px] text-slate-500">{tr("Opens an external site. Be careful with key sites.")}</span></div>}
         <FollowChips owner={full.owner&&full.owner.username} gid={gid} gameName={full.game&&full.game.name} src={full.source||s.source} user={user} toast={toast}/>
+        <LaterChip s={s} full={full} user={user} toast={toast}/>
         {execBlocked(full,meX)&&<p className="text-xs rounded-lg px-3 py-2 border border-red-400/50 bg-red-500/10 text-red-200">{'\u26D4 '}{tr("Marked as not working on your executor")}: {meX.name}</p>}
         {Array.isArray(full.noExec)&&full.noExec.length>0&&<p className="text-xs rounded-lg px-3 py-2 border border-amber-400/40 bg-amber-400/10 text-amber-200">{'\u26A0 '}{tr("May not run on")}: {full.noExec.map(n=>String(n).charAt(0).toUpperCase()+String(n).slice(1)).join(', ')}</p>}
         {aboutTxt&&<div className="rounded-xl bg-black/20 p-3"><p className={'text-sm text-slate-300 whitespace-pre-wrap break-words '+(aboutOpen?'':'line-clamp-4')}>{aboutTxt}</p>{aboutTxt.length>220&&<button type="button" onClick={()=>setAboutOpen(!aboutOpen)} className="mt-1 text-xs font-semibold" style={{color:'var(--ac)'}}>{aboutOpen?tr("Show less"):tr("Show more")}</button>}</div>}
@@ -1563,7 +1640,7 @@ useEffect(() => {
     <AdSlot kind="wide" label="above code"/>
     <div className="glass rounded-2xl p-4"><div className="mb-3 space-y-2"><div className="flex justify-between items-center gap-2"><div className="min-w-0"><span className="text-sm text-slate-300 block">{tr("Lua script")}</span>{meta&&<span className="text-[11px] text-slate-500">{meta.lines} {tr("lines")} - {meta.size}</span>}</div>
       <div className="flex items-center gap-2 shrink-0"><button onClick={sendPc} disabled={placeholder} aria-label={tr("Send to PC")} className="px-3 py-2 rounded-lg glass text-sm text-slate-200 flex items-center gap-2 disabled:opacity-50"><Ic n="screen" s={16}/>{tr("Send to PC")}</button>
-      <button data-tut="copy" onClick={copy} aria-label="Copy script" className="px-4 py-2 rounded-lg text-sm font-semibold text-white flex items-center gap-2" style={{background:'linear-gradient(135deg,#3b82f6,#60a5fa)'}}><Ic n="copy" s={16}/>{copied?tr("Copied!"):tr("Copy Script")}</button></div></div>
+      <button onClick={copy} aria-label="Copy script" className="px-4 py-2 rounded-lg text-sm font-semibold text-white flex items-center gap-2" style={{background:'linear-gradient(135deg,#3b82f6,#60a5fa)'}}><Ic n="copy" s={16}/>{copied?tr("Copied!"):tr("Copy Script")}</button></div></div>
       {!placeholder&&<div className="flex flex-wrap gap-2">{rawHref&&<a href={rawHref} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-lg glass text-xs text-slate-200 flex items-center gap-1.5"><Ic n="file" s={13}/>{tr("Raw")}</a>}<button type="button" onClick={download} className="px-3 py-1.5 rounded-lg glass text-xs text-slate-200 flex items-center gap-1.5"><Ic n="download" s={13}/>{tr("Download")}</button></div>}</div>
       <pre className="overflow-auto max-h-[480px] text-xs leading-relaxed p-4 rounded-xl bg-black/40" dangerouslySetInnerHTML={{__html:hl}}/></div>
     {!placeholder&&<div className="glass rounded-2xl p-4 space-y-3"><h2 className="hd text-base text-white">{tr("How to run")}</h2>
@@ -1646,97 +1723,27 @@ const DownloadPage=({toast})=><div className="page glass rounded-2xl p-8 md:p-12
   <ul className="text-sm text-slate-400 mt-6 space-y-1 text-left max-w-xs mx-auto list-disc pl-5">
     <li>{tr("Free to download")}</li><li>{tr("Fast and clean interface")}</li><li>{tr("Always up to date")}</li></ul>
 </div>;
-Object.assign(ID,{"Scroll down":"Scroll ke bawah","Type a script or game name":"Ketik nama script atau game","All done!":"Selesai!","Skip tutorial":"Lewati tutorial"});
-// ---------- Hand tutorial: tap a script, scroll, tap Copy, go back, type in search. No dark overlay, only a pointing hand. ----------
-const TutorialRun=({onClose})=>{
-  const [step,setStep]=useState('card');
-  const [pos,setPos]=useState(null);
-  const stepRef=useRef('card');
-  const flags=useRef({});
-  const goto=useCallback(k=>{stepRef.current=k;setStep(k)},[]);
-  useEffect(()=>{
-    let raf=0;let alive=true;
-    const q1=s=>document.querySelector(s);
-    const vis=r=>r&&r.width>0&&r.height>0&&r.bottom>70&&r.top<window.innerHeight-90;
-    const put=(x,y)=>{x=Math.round(Math.max(30,Math.min(window.innerWidth-30,x)));y=Math.round(y);setPos(p=>p&&p.x===x&&p.y===y?p:{x:x,y:y})};
-    const tick=()=>{
-      if(!alive)return;
-      const st=stepRef.current;
-      const copyEl=q1('[data-tut="copy"]');
-      if(st==='card'){
-        if(copyEl){goto('scroll')}
-        else{
-          const list=[].slice.call(document.querySelectorAll('article.card'));
-          let el=null;
-          for(let i=0;i<list.length;i++){if(vis(list[i].getBoundingClientRect())){el=list[i];break}}
-          if(!el){const sd=q1('[data-tut="sotd"]');if(sd&&vis(sd.getBoundingClientRect()))el=sd}   // fallback: Script of the day when the list has not loaded
-          if(el){const r=el.getBoundingClientRect();put(r.left+r.width/2,r.top+r.height*0.55)}
-          else{
-            setPos(null);
-            if(list.length&&!flags.current.card){flags.current.card=1;try{list[0].scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}}
-          }
-        }
-      }else if(st==='scroll'||st==='copy'){
-        if(!copyEl){goto('card')}
-        else{
-          const r=copyEl.getBoundingClientRect();
-          const inView=r.top>90&&r.bottom<window.innerHeight-100;
-          if(inView){if(st!=='copy')goto('copy');put(r.left+r.width/2,r.top+r.height*0.6)}
-          else{if(st!=='scroll')goto('scroll');put(window.innerWidth/2,window.innerHeight*0.55)}
-        }
-      }else if(st==='back'){
-        const b=q1('[data-tut="back"]');
-        if(!b){goto('search')}
-        else{
-          if(!flags.current.top){flags.current.top=1;try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){}}
-          const r=b.getBoundingClientRect();
-          if(r.bottom>0&&r.top<window.innerHeight)put(r.left+r.width/2,r.top+r.height*0.6);else setPos(null);
-        }
-      }else if(st==='search'){
-        if(!flags.current.top2){flags.current.top2=1;try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){}}
-        const el=q1('[data-tut="search"]');
-        if(el){const r=el.getBoundingClientRect();put(r.left+r.width/2,r.top+r.height*0.6)}else setPos(null);
-      }else setPos(null);
-      raf=requestAnimationFrame(tick);
-    };
-    const onClick=e=>{
-      const t=e.target&&e.target.closest?e.target.closest('[data-tut]'):null;
-      if(t&&t.getAttribute('data-tut')==='copy'&&(stepRef.current==='copy'||stepRef.current==='scroll'))goto('back');
-    };
-    const onInput=e=>{
-      const t=e.target;
-      if(t&&t.getAttribute&&t.getAttribute('data-tut')==='search'&&stepRef.current==='search'&&String(t.value||'').trim().length>=2)goto('done');
-    };
-    const onKey=e=>{if(e.key==='Escape')onClose()};
-    document.addEventListener('click',onClick,true);
-    document.addEventListener('input',onInput,true);
-    window.addEventListener('keydown',onKey);
-    raf=requestAnimationFrame(tick);
-    return()=>{alive=false;cancelAnimationFrame(raf);document.removeEventListener('click',onClick,true);document.removeEventListener('input',onInput,true);window.removeEventListener('keydown',onKey)};
-  },[]);
-  useEffect(()=>{if(step!=='done')return;const t=setTimeout(onClose,1800);return()=>clearTimeout(t)},[step]);
-  const cap=step==='scroll'?tr('Scroll down'):step==='search'?tr('Type a script or game name'):'';
-  const capTop=pos?Math.min(pos.y+66,window.innerHeight-150):0;
-  return <div>
-    {pos&&step!=='done'&&<div className="fixed z-[95] pointer-events-none" style={{left:pos.x,top:pos.y}} aria-hidden="true">
-      {step!=='scroll'&&<span className="nx-ring"/>}
-      <span className={'nx-hand '+(step==='scroll'?'nx-swipe':'nx-tap')}>{'\uD83D\uDC46'}</span>
-    </div>}
-    {pos&&cap&&step!=='done'&&<div className="nx-cap z-[95]" style={{top:capTop}} role="status">{cap}</div>}
-    {step==='done'&&<div className="nx-cap z-[95]" style={{top:'42%'}} role="status">{'\u2705 '}{tr('All done!')}</div>}
-    {step!=='done'&&<button type="button" onClick={onClose} className="fixed left-1/2 -translate-x-1/2 z-[96] px-3 py-2 text-xs text-slate-300 underline underline-offset-2" style={{bottom:'calc(96px + env(safe-area-inset-bottom,0px))'}}>{tr('Skip tutorial')}</button>}
-  </div>};
-const Tutorial=({onClose,auto})=>{
-  // When it opens by itself it waits for a real touch, click, key or wheel. Crawlers and idle page loads never see the hand.
-  const [armed,setArmed]=useState(!auto);
-  useEffect(()=>{
-    if(armed)return;
-    const go=()=>setArmed(true);
-    const ev=['pointerdown','touchstart','keydown','wheel'];
-    ev.forEach(n=>window.addEventListener(n,go,{once:true,passive:true}));
-    return()=>ev.forEach(n=>window.removeEventListener(n,go));
-  },[armed]);
-  return armed?<TutorialRun onClose={onClose}/>:null};
+const WelcomeTour=({onClose})=>{
+  const [i,setI]=useState(0);
+  const steps=[
+    {ic:'spark',t:tr('Welcome to NexScript!'),b:tr('Find, view and copy Roblox scripts in seconds. Here is a quick tour.')},
+    {ic:'search',t:tr('Search for a script'),b:tr('Type a script, game or creator in the search bar, or pick a game from the Games page.')},
+    {ic:'eye',t:tr('Open a script'),b:tr('Tap any card to see its details, rating and code. Verified means it was checked, Keyless means no key needed.')},
+    {ic:'copy',t:tr('Copy and run it'),b:tr('Tap Copy Script, join the matching Roblox game, then paste it into your executor and run it.'),n:tr('Never run a script that asks for your password or cookie.')}
+  ];
+  const sp=steps[i];const last=i===steps.length-1;
+  useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose()};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[onClose]);
+  return <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/60" role="dialog" aria-modal="true" aria-label={tr('Welcome to NexScript!')} onClick={onClose}>
+    <div className="glass rounded-2xl p-6 max-w-sm w-full text-center relative glow-card" style={{background:'var(--side,#0a0f2c)'}} onClick={e=>e.stopPropagation()}>
+      <button onClick={onClose} aria-label={tr("Close")} className="absolute top-3 right-3 text-slate-400 p-1"><Ic n="x" s={20}/></button>
+      <div className="flex justify-center text-blue-300 mb-2" aria-hidden="true"><Ic n={sp.ic} s={44}/></div>
+      <h2 className="hd text-2xl text-white">{sp.t}</h2>
+      <p className="text-slate-300 text-sm mt-2">{sp.b}</p>
+      {sp.n&&<p className="text-xs text-amber-300 mt-3">{sp.n}</p>}
+      <div className="flex justify-center gap-1 mt-4" aria-hidden="true">{steps.map((_,k)=><span key={k} className="rounded-full" style={{width:k===i?18:6,height:6,background:k===i?'#60a5fa':'rgba(255,255,255,.2)'}}/>)}</div>
+      <button onClick={()=>last?onClose():setI(i+1)} className="w-full mt-5 py-3 rounded-xl font-semibold text-white" style={{background:'linear-gradient(135deg,#3b82f6,#60a5fa)'}}>{last?tr('Got it!'):tr('Next')}</button>
+      {!last&&<button onClick={onClose} className="mt-3 text-sm text-slate-400 hover:text-white">{tr('Skip tour')}</button>}
+    </div></div>};
 const DownloadPopup=({onClose,onGo,onNever})=>{useEffect(()=>{const k=e=>{if(e.key==='Escape')onClose()};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k)},[onClose]);return <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/60" role="dialog" aria-modal="true" aria-label={tr("Download NexScript Now!")} onClick={onClose}>
   <div className="glass rounded-2xl p-6 max-w-sm w-full text-center relative glow-card" style={{background:'var(--side,#0a0f2c)'}} onClick={e=>e.stopPropagation()}>
     <button onClick={onClose} aria-label={tr("Close")} className="absolute top-3 right-3 text-slate-400 p-1"><Ic n="x" s={20}/></button>
@@ -1974,22 +1981,24 @@ function IntroScene(){
     {petals.map((q,i)=><span key={i} className="petal" style={{left:q.l+'%',width:q.sz,height:q.sz,animationDuration:q.d+'s',animationDelay:q.dl+'s','--dx':q.dx+'px'}}/>)}
   </div>;
 }
-function Intro({onChoice}){
-  // Welcome overlay: shows about 3 seconds, then fades out by itself. No buttons, purely visual.
+function Intro({lang,onLang,onChoice}){
   const [out,setOut]=useState(false);
-  useEffect(()=>{
-    const t1=setTimeout(()=>setOut(true),2450);
-    const t2=setTimeout(()=>onChoice('auto'),3000);
-    return()=>{clearTimeout(t1);clearTimeout(t2)};
-  },[]);
+  const pick=c=>{setOut(true);setTimeout(()=>onChoice(c),480)};
   const word=tr('Welcome to NexScript');
-  return <div aria-hidden="true" className={'fixed inset-0 z-[60] flex items-center justify-center text-center px-6 pointer-events-none '+(out?'intro-out':'')} style={{background:'#05071a'}}>
+  const btn='px-7 py-3 rounded-xl font-semibold text-white';
+  return <div className={'fixed inset-0 z-[60] flex items-center justify-center text-center px-6 '+(out?'intro-out':'')} style={{background:'#05071a'}} role="dialog" aria-label="Welcome">
     {INTRO_VIDEO_URL?<video className="absolute inset-0 w-full h-full object-cover" src={INTRO_VIDEO_URL} autoPlay loop muted playsInline/>:<IntroScene/>}
     <div className="absolute inset-0" style={{background:'radial-gradient(ellipse at center,rgba(5,7,26,.15),rgba(5,7,26,.65))'}}/>
+    <button onClick={()=>onLang(lang==='en'?'id':'en')} aria-label="Change language" className="absolute top-4 right-4 px-3 py-2 rounded-full glass text-sm font-semibold text-white z-10"><span className={lang==='en'?'text-blue-300':'text-slate-400'}>EN</span> / <span className={lang==='id'?'text-blue-300':'text-slate-400'}>ID</span></button>
     <div className="relative z-10 max-w-xl">
-      <div className="hd font-bold text-white text-4xl md:text-6xl leading-tight" style={{textShadow:'0 0 30px rgba(96,165,250,.8),0 0 70px rgba(168,85,247,.55)'}}>
-        {word.split(' ').map((w,wi)=><span key={wi} className="inline-block mr-3" style={{animation:`rise .8s cubic-bezier(.2,.8,.2,1) ${wi*.18+.2}s both`}}>{w}</span>)}</div>
+      <h1 className="hd font-bold text-white text-4xl md:text-6xl leading-tight" style={{textShadow:'0 0 30px rgba(96,165,250,.8),0 0 70px rgba(168,85,247,.55)'}}>
+        {word.split(' ').map((w,wi)=><span key={wi} className="inline-block mr-3" style={{animation:`rise .8s cubic-bezier(.2,.8,.2,1) ${wi*.18+.2}s both`}}>{w}</span>)}</h1>
       <p className="text-slate-200 mt-4 text-base md:text-lg" style={{animation:'rise .9s ease .85s both'}}>{tr('Your hub for Roblox scripts')}</p>
+      <div className="mt-8 flex flex-wrap items-center justify-center gap-3" style={{animation:'rise .9s ease 1.1s both'}}>
+        <button onClick={()=>pick('login')} className={btn} style={{background:'linear-gradient(135deg,#3b82f6,#8b5cf6)',boxShadow:'0 0 30px rgba(99,102,241,.55)'}}>{tr('Log in')}</button>
+        <button onClick={()=>pick('signup')} className={btn+' glass border border-white/30'}>{tr('Sign up')}</button>
+        <button onClick={()=>pick('skip')} className="px-5 py-3 text-slate-300 hover:text-white underline underline-offset-4">{tr('Skip for now')}</button></div>
+      <p className="text-xs text-slate-400 mt-3" style={{animation:'rise .9s ease 1.3s both'}}>{tr('You can use everything without an account. Log in later any time.')}</p>
     </div></div>;
 }
 
@@ -2708,7 +2717,7 @@ function DailyPick({onOpen,cfg}){
   useEffect(()=>{let dead=false;api('/api/fetch?page=1&mode='+mode+'&sortBy=views&order=desc&max=20',undefined,{immediate:true}).then(d=>{const l=pick(d).list;if(!dead&&l.length)setS(l[dayNum()%l.length])}).catch(()=>{});return()=>{dead=true}},[mode]);
   if(!s)return null;
   const open=()=>{if(!got){store.set('nx_pick_day',todayStr());setGot(true);bumpXp(5)}onOpen(s)};
-  return <button data-tut="sotd" onClick={open} aria-label={s.title} className="w-full text-left mb-5 glass rounded-2xl p-3 flex gap-3 items-center glow-card">
+  return <button onClick={open} aria-label={s.title} className="w-full text-left mb-5 glass rounded-2xl p-3 flex gap-3 items-center glow-card">
     <span className="shrink-0 rounded-xl overflow-hidden" style={{width:112}}><Thumb s={s} sm/></span>
     <span className="min-w-0 flex-1 block"><span className="text-[11px] font-semibold text-amber-300 flex items-center gap-1"><Ic n="star" s={12} fill/>{tr('Script of the day')}{!got&&<span className="ml-1 text-green-300">+5 XP</span>}</span>
       <span className="block text-sm font-semibold text-white line-clamp-2">{s.title}</span><span className="block text-xs text-slate-400 line-clamp-1">{s.game&&s.game.name}</span></span></button>;
@@ -2820,7 +2829,7 @@ function WalletPage({user,profile,acct,refresh,go,toast}){
 
 // Owner and developers: confirm top-ups and review uploaded scripts
 function ReviewPage({toast}){
-  const [tab,setTab]=useState('topups');const [reports,setReports]=useState([]);const [orders,setOrders]=useState([]);const [scripts,setScripts]=useState([]);const [names,setNames]=useState({});const [open,setOpen]=useState(null);
+  const [tab,setTab]=useState('topups');const [reports,setReports]=useState([]);const [orders,setOrders]=useState([]);const [scripts,setScripts]=useState([]);const [names,setNames]=useState({});const [open,setOpen]=useState(null);const [crep,setCrep]=useState([]);
   const load=useCallback(async()=>{
     if(!sb)return;
     const o=await sb.from('topup_orders').select('id,user_id,monux,amount_idr,method,sender_name,paid_note,claimed_paid,created_at').eq('status','pending').order('created_at',{ascending:true}).limit(50);
@@ -2830,6 +2839,7 @@ function ReviewPage({toast}){
     const ids=Array.from(new Set(od.map(x=>x.user_id).concat((sc.data||[]).map(x=>x.user_id))));
     if(ids.length){const pr=await sb.from('profiles').select('user_id,username').in('user_id',ids);const m={};(pr.data||[]).forEach(r=>{m[r.user_id]=r.username});setNames(m)}
     const rp0=await sb.from('script_reports').select('*').eq('status','open').order('created_at',{ascending:true}).limit(50);if(!rp0.error)setReports(rp0.data||[]);
+    const cr0=await sb.from('comment_reports').select('id,comment_id,slug,author,snippet,created_at').eq('status','open').order('created_at',{ascending:true}).limit(50);if(!cr0.error)setCrep(cr0.data||[]);
     setOrders(od);setScripts(sc.data||[]);
   },[]);
   useEffect(()=>{load()},[load]);
@@ -2844,8 +2854,10 @@ function ReviewPage({toast}){
   const closeReport=async(r,st)=>{const {error}=await sb.from('script_reports').update({status:st}).eq('id',r.id);if(error){toast(tr('Something went wrong.'));return}load()};
   const removeReported=async r=>{if(!window.confirm(tr('Delete this script?')))return;const {error}=await sb.from('user_scripts').delete().eq('id',r.script_id);if(error){toast(tr('Something went wrong.'));return}await sb.from('script_reports').update({status:'actioned'}).eq('script_id',r.script_id);load()};
   const ageH=d=>Math.floor((Date.now()-new Date(d))/36e5);
+  const closeCrep=async(r,st)=>{const {error}=await sb.from('comment_reports').update({status:st}).eq('id',r.id);if(error){toast(tr('Something went wrong.'));return}load()};
+  const delCrep=async r=>{if(!window.confirm(tr('Delete this comment?')))return;const d=await sb.from('script_comments').delete().eq('id',r.comment_id);if(d.error){toast(tr('Something went wrong.'));return}await sb.from('comment_reports').update({status:'actioned'}).eq('comment_id',r.comment_id);toast(tr('Deleted.'),'ok');load()};
   return <div className="page space-y-4">
-    <Seg label="Review" value={tab} opts={[['topups','Top-ups ('+orders.length+')'],['scripts','Scripts ('+scripts.length+')'],['reports','Reports ('+reports.length+')']]} onChange={setTab}/>
+    <Seg label="Review" value={tab} opts={[['topups','Top-ups ('+orders.length+')'],['scripts','Scripts ('+scripts.length+')'],['reports','Reports ('+reports.length+')'],['creports','Comments ('+crep.length+')']]} onChange={setTab}/>
     {tab==='topups'&&(orders.length===0?<Empty t="Nothing to review" d="New top-ups and scripts show up here."/>
       :<div className="space-y-3">{orders.map(o=><div key={o.id} className={'glass rounded-2xl p-4 space-y-2 '+(o.claimed_paid?'border-green-400/40':'')}>
         <div className="flex items-center justify-between gap-2"><p className="text-white font-semibold">{names[o.user_id]||'?'} - {MX} {o.monux}</p>{o.claimed_paid&&<span className="text-[10px] px-2 py-0.5 rounded-full border border-green-400/40 text-green-300">{tr('says paid')}</span>}</div>
@@ -2855,6 +2867,9 @@ function ReviewPage({toast}){
     {tab==='reports'&&(reports.length===0?<Empty t="Nothing to review" d="New top-ups and scripts show up here."/>
       :<div className="space-y-3">{reports.map(r=><div key={r.id} className="glass rounded-2xl p-4 space-y-2"><p className="text-white font-semibold">{r.script_name||r.script_id}</p><p className="text-xs text-red-300">{tr(({stealer:'Steals accounts or data',broken:'Does not work',spam:'Spam or fake',other:'Something else'})[r.reason]||r.reason)}</p>{r.note&&<p className="text-sm text-slate-300 whitespace-pre-wrap break-words">{r.note}</p>}<p className="text-xs text-slate-500">{ago(r.created_at)}</p>
         <div className="flex gap-2"><button onClick={()=>closeReport(r,'dismissed')} className="flex-1 py-2 rounded-lg text-sm bg-white/5 border border-white/15 text-slate-200">{tr('Dismiss')}</button><button onClick={()=>removeReported(r)} className="flex-1 py-2 rounded-lg text-sm font-semibold bg-red-500/20 border border-red-400/40 text-red-200">{tr('Remove script')}</button></div></div>)}</div>)}
+    {tab==='creports'&&(crep.length===0?<Empty t="Nothing to review" d="New top-ups and scripts show up here."/>
+      :<div className="space-y-3">{crep.map(r=><div key={r.id} className="glass rounded-2xl p-4 space-y-2"><p className="text-white font-semibold">{r.author||'?'}</p><p className="text-xs text-slate-400 break-all">{tr("Comment on")}: {r.slug} - {ageH(r.created_at)}h</p><p className="text-sm text-slate-200 whitespace-pre-wrap break-words">{r.snippet}</p>
+        <div className="flex gap-2"><button onClick={()=>closeCrep(r,'dismissed')} className="flex-1 py-2 rounded-lg text-sm bg-white/5 border border-white/15 text-slate-200">{tr('Dismiss')}</button><button onClick={()=>delCrep(r)} className="flex-1 py-2 rounded-lg text-sm font-semibold bg-red-500/20 border border-red-400/40 text-red-200">{tr('Delete comment')}</button></div></div>)}</div>)}
     {tab==='scripts'&&(scripts.length===0?<Empty t="Nothing to review" d="New top-ups and scripts show up here."/>
       :<div className="space-y-3">{scripts.map(x=><div key={x.id} className="glass rounded-2xl p-4 space-y-2">
         <p className="text-white font-semibold">{x.name}</p>{x.flags&&<p className="text-xs font-semibold text-red-300">{tr('Warning')}: {x.flags} ({tr('may steal accounts or data')})</p>}<p className="text-xs text-slate-400">{x.info} - {names[x.user_id]||x.author}</p>
@@ -3049,6 +3064,14 @@ function PrivacyDoc(){
     {(s.p2||[]).map((t,j)=><p key={'b'+j} className="mb-2 break-words">{t}</p>)}</section>)}</div>;
 }
 
+function NexaImage({src}){
+  const [st,setSt]=useState('load');
+  if(!(typeof src==='string'&&/^https:\/\/image\.pollinations\.ai\//.test(src)))return null;
+  return <div className="mt-2"><a href={src} target="_blank" rel="noopener noreferrer" className="block rounded-xl overflow-hidden border border-white/10 bg-black/20" style={{maxWidth:320}}>
+    {st==='load'&&<div className="h-40 flex items-center justify-center text-xs text-slate-400 animate-pulse">{tr("Drawing the picture...")}</div>}
+    {st==='fail'?<div className="p-3 text-xs text-amber-300">{tr("The picture could not load. Try asking again.")}</div>:<img src={src} alt={tr("Picture made by Nexa")} decoding="async" referrerPolicy="no-referrer" onLoad={()=>setSt('ok')} onError={()=>setSt('fail')} className={'w-full h-auto '+(st==='ok'?'':'hidden')}/>}
+  </a></div>;
+}
 function NexaText({text,toast}){
   const fm=/\[FILE:\s*([^\]\n]*)\]/i.exec(text);
   if(fm){
@@ -3093,7 +3116,7 @@ function AiPage({user,go,toast,ask,onAskDone,onOpen,ctxRef,name}){
     setMsgs(next);setInput('');setBusy(true);setErr('');
     try{
       const d=await request({messages:pack(next)});
-      if(d&&alive.current)setMsgs(m=>[...m,{role:'assistant',content:d.reply,cut:!!d.truncated,scripts:Array.isArray(d.scripts)&&d.scripts.length?d.scripts.slice(0,6):undefined}]);
+      if(d&&alive.current)setMsgs(m=>[...m,{role:'assistant',content:d.reply,cut:!!d.truncated,scripts:Array.isArray(d.scripts)&&d.scripts.length?d.scripts.slice(0,6):undefined,image:typeof d.image==='string'?d.image:undefined,imageError:typeof d.imageError==='string'?d.imageError:undefined}]);
     }finally{if(alive.current)setBusy(false)}
   };
   // "Continue" button: asks Nexa to carry on and glues the answer onto the last message
@@ -3131,7 +3154,7 @@ function AiPage({user,go,toast,ask,onAskDone,onOpen,ctxRef,name}){
         <div className="flex flex-col gap-2 max-w-md mx-auto">{starters.map(x=><button key={x} onClick={()=>send(x)} className="px-4 py-3 rounded-xl glass text-sm text-left hover:border-blue-400">{x}</button>)}</div></div>}
       {msgs.map((m,i)=><div key={i} className={'flex '+(m.role==='user'?'justify-end':'justify-start')}>
         <div className={'max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm '+(m.role==='user'?'bg-blue-500/25 border border-blue-400/30 text-white':'bg-white/5 border border-white/10 text-slate-200')}>
-          {m.role==='user'?<p className="whitespace-pre-wrap break-words">{m.content}</p>:<><NexaText text={m.content} toast={toast}/>{m.scripts&&m.scripts.length>0&&<ScriptCards list={m.scripts} onOpen={onOpen}/>}</>}</div></div>)}
+          {m.role==='user'?<p className="whitespace-pre-wrap break-words">{m.content}</p>:<><NexaText text={m.content} toast={toast}/>{m.scripts&&m.scripts.length>0&&<ScriptCards list={m.scripts} onOpen={onOpen}/>}{m.image&&<NexaImage src={m.image}/>}{!m.image&&m.imageError&&<p className="text-xs text-amber-300 mt-2">{m.imageError==='rate'?tr("Image limit reached. Try again in a minute."):tr("Could not make the picture. Try again.")}</p>}</>}</div></div>)}
       {!busy&&lastCut&&<div className="flex flex-wrap items-center gap-3 pl-1"><span className="text-[11px] text-slate-500">{tr('The reply was cut off because it was long.')}</span><button onClick={cont} className="px-4 py-2 rounded-lg text-xs font-semibold text-white" style={{background:'linear-gradient(135deg,#3b82f6,#60a5fa)'}}>{tr('Continue')}</button></div>}
       {busy&&<div className="flex justify-start"><div className="rounded-2xl px-4 py-3 bg-white/5 border border-white/10 text-slate-400 text-sm animate-pulse">{tr('Nexa is typing...')}</div></div>}
       {err&&<div className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-200 flex items-center gap-3" role="alert"><span className="flex-1">{err}</span>{lastIsUser&&!busy&&<button onClick={retry} className="px-3 py-1.5 rounded-md glass text-xs">{tr('Retry')}</button>}</div>}
@@ -4284,6 +4307,22 @@ function UploadWizard({user,profile,go,toast}){
       setD(x=>({...x,tags:uniq(x.tags,o.tags,10),features:uniq(x.features,o.features,30)}));
     }catch(e){log('suggest',e);toast(tr("Could not get suggestions. Try again."))}finally{setAiBusy(false)}
   };
+  const fillFromCode=async()=>{
+    if(d.code.trim().length<10||warn)return;
+    if(!ADMIN_API){toast(tr("AI is not configured yet."));return}
+    setAiBusy(true);
+    try{
+      const {data:{session}}=await sb.auth.getSession();if(!session){toast(tr("Session expired. Please log in again."));return}
+      const r=await fetch(ADMIN_API+'/api/ai-chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({task:'fill',code:d.code.slice(0,5000),game:gameName,lang:'en'})});
+      const j=await r.json().catch(()=>({}));
+      if(j&&j.blocked){toast(tr("This script looks like a cookie or webhook stealer. That is not allowed."));return}
+      if(!r.ok||!j.fill)throw new Error(j.error||'x');
+      const f=j.fill;
+      const uniq=(a,b,mx)=>{const out=a.slice();(Array.isArray(b)?b:[]).forEach(x=>{x=String(x).trim().slice(0,40);if(x&&out.length<mx&&out.map(y=>y.toLowerCase()).indexOf(x.toLowerCase())<0)out.push(x)});return out};
+      setD(x=>({...x,name:x.name.trim().length>=3?x.name:(String(f.name||'').slice(0,60)||x.name),overview:x.overview.trim().length>=20?x.overview:(String(f.overview||'').slice(0,1000)||x.overview),tags:uniq(x.tags,f.tags,10),features:uniq(x.features,f.features,30)}));
+      toast(tr("Nexa filled the empty fields. Check them before you publish."),'ok');
+    }catch(e){log('fill',e);toast(tr("Could not get suggestions. Try again."))}finally{setAiBusy(false)}
+  };
   const saveIt=()=>{saveDraft(uid,d);setDrafts(loadDrafts(uid));toast(tr("Draft saved."),'ok')};
   const openDraft=x=>{setD(x.d);setStep(x.d.code?3:x.d.name||x.d.game||x.d.mode!=='specific'?2:1)};
   const rmDraft=id=>{dropDraft(uid,id);setDrafts(loadDrafts(uid))};
@@ -4384,6 +4423,7 @@ function UploadWizard({user,profile,go,toast}){
       <div className="flex items-center justify-between text-xs text-slate-500"><span>{d.code.length}/50000</span>
         <button type="button" onClick={async()=>{try{const t=await navigator.clipboard.readText();if(t)set({code:t.slice(0,50000)})}catch(e){toast(tr("Could not read the clipboard."))}}} style={{color:'var(--ac)'}}>{tr("Paste from clipboard")}</button></div>
       {warn&&<p className="text-sm text-red-300" role="alert">{tr("This script looks like a cookie or webhook stealer. That is not allowed.")}</p>}
+      <div className="space-y-1"><button type="button" disabled={aiBusy||d.code.trim().length<10||warn} onClick={fillFromCode} className="cx-btn2 w-full">{aiBusy?tr("Nexa is working..."):tr("Fill name and details with Nexa")}</button><p className="text-xs text-slate-500">{tr("Only empty fields are filled. Your own text is never replaced.")}</p></div>
       <div className="space-y-2"><button type="button" disabled={!d.code.trim()||warn} onClick={()=>setStep(4)} className="cx-btn w-full">{tr("Next: review")}</button><button type="button" onClick={saveIt} className="cx-btn2 w-full">{tr("Save draft")}</button></div>
     </div>}
 
@@ -4784,7 +4824,7 @@ function FollowBox({p,me,toast}){
     {!own&&<button onClick={toggle} disabled={busy||!st.ready} aria-pressed={st.mine} className={st.mine?'cx-btn2 !py-2 !px-4':'cx-btn !py-2 !px-4'}>{st.mine?tr("Following"):tr("Follow")}</button>}</div>;
 }
 
-const NAV=[['home','Home','home'],['feed','Feed','play'],['videos','Shorts','video'],['rewards','Rewards','trophy'],['quiz','Quiz','bolt'],['ai','AI Assistant','bot'],['wallet','Wallet','wallet'],['review','Review','shield'],['trending','Trending','flame'],['newest','Newest','spark'],['views','Most Viewed','eye'],['rated','Top Rated','star'],['verified','Verified','badge'],['keyless','Keyless','unlock'],['fav','Favorites','heart'],['community','Community','users'],['cscripts','Community Scripts','file'],['chat','Global Chat','chat'],['games','Games','gamepad'],['upload','Upload','upload'],['dashboard','Dashboard','home'],['myscripts','My Scripts','file'],['appearance','Appearance','spark'],['guide','Guide & FAQ','book'],['executors','Executors','bolt'],['legal','Terms & Privacy','file'],['account','Account','user'],['settings','Settings','gear'],['about','About','info'],['donate','Donate','coffee'],['download','Download','download'],['admin','Admin','shield']];
+const NAV=[['home','Home','home'],['feed','Feed','play'],['videos','Shorts','video'],['rewards','Rewards','trophy'],['quiz','Quiz','bolt'],['ai','AI Assistant','bot'],['wallet','Wallet','wallet'],['review','Review','shield'],['trending','Trending','flame'],['newest','Newest','spark'],['views','Most Viewed','eye'],['rated','Top Rated','star'],['verified','Verified','badge'],['keyless','Keyless','unlock'],['fav','Favorites','heart'],['community','Community','users'],['cscripts','Community Scripts','file'],['chat','Global Chat','chat'],['games','Games','gamepad'],['upload','Upload','upload'],['dashboard','Dashboard','home'],['myscripts','My Scripts','file'],['appearance','Appearance','spark'],['guide','Guide & FAQ','book'],['executors','Executors','bolt'],['status','Status','bolt'],['legal','Terms & Privacy','file'],['account','Account','user'],['settings','Settings','gear'],['about','About','info'],['donate','Donate','coffee'],['download','Download','download'],['admin','Admin','shield']];
 const SORTS=[['trending','Trending'],['newest','Newest'],['views','Most Viewed'],['rated','Top Rated'],['updated','Recently Updated']];
 const FILTERS=[['all','All'],['verified','Verified'],['keyless','Keyless'],['universal','Universal'],['nokey','No Key'],['hub','Hub'],['unpatched','Unpatched']];
 
@@ -4796,6 +4836,7 @@ function App(){
   const [nexaAsk,setNexaAsk]=useState(null);const nexaCtxRef=useRef({view:'home'});
   const [hist,setHist]=useState(()=>store.get('nx_hist',[]));const [sf,setSf]=useState(false);
   const [open,setOpen]=useState(false);const [user,setUser]=useState(null);
+  useEffect(()=>{CLOUD.user=user?user.id:null;if(user)cloudPull()},[user&&user.id]);
   const [cfg,setCfgState]=useState(()=>{const c={...DEFAULT_CFG,...store.get('nx_cfg',{})};if(!store.get('nx_gfx2',false)){store.set('nx_gfx2',true);if(c.anim==='full'){c.anim='auto';store.set('nx_cfg',c)}}return c});
   const setCfg=patch=>setCfgState(c=>{const n={...c,...patch};store.set('nx_cfg',n);return n});
   const [autoLvl,setAutoLvl]=useState(gfxLvl);
@@ -5046,7 +5087,7 @@ function App(){
       const og=document.querySelector('meta[property="og:description"]');if(og)og.setAttribute('content',desc);
     }catch(e){}
   },[dq,detail&&detail.slug,view]);
-  const [dlPop,setDlPop]=useState(false);const [tour,setTour]=useState(false);const [tourAuto,setTourAuto]=useState(true);
+  const [dlPop,setDlPop]=useState(false);const [tour,setTour]=useState(false);
   const viewRef=useRef(view);useEffect(()=>{viewRef.current=view},[view]);
   useEffect(()=>{
     if(!DOWNLOAD_ON()||store.get('nx_dl_never',false))return;
@@ -5065,9 +5106,9 @@ function App(){
     if(['auth','download','videos','chat','community','ai'].indexOf(view)>=0)return;
     const st=readStats();
     if(st.xp>5||st.streak>1||store.get('nx_dl_last',0)>0){store.set('nx_tour',true);return}
-    const t=setTimeout(()=>{setTourAuto(true);setTour(true)},1200);return()=>clearTimeout(t);
+    const t=setTimeout(()=>setTour(true),1200);return()=>clearTimeout(t);
   },[authReady,user,introSeen,view,tour]);
-  useEffect(()=>{const h=()=>{setTourAuto(false);setTour(true)};window.addEventListener('nx-tour',h);return()=>window.removeEventListener('nx-tour',h)},[]);
+  useEffect(()=>{const h=()=>setTour(true);window.addEventListener('nx-tour',h);return()=>window.removeEventListener('nx-tour',h)},[]);
   const closeTour=useCallback(()=>{store.set('nx_tour',true);setTour(false)},[]);
   const toast=useCallback((m,k)=>{const id=Math.random();setToasts(t=>[...t,{id,m,k}]);setTimeout(()=>setToasts(t=>t.filter(x=>x.id!==id)),4000)},[]);
   useEffect(()=>{const h=()=>{const lv=levelOf(readStats().xp);if(lv>lvRef.current){lvRef.current=lv;setBurst(b=>b+1);toast(tr('Level up!')+' '+tr('Level')+' '+lv,'ok')}else lvRef.current=lv};window.addEventListener('nx-xp',h);return()=>window.removeEventListener('nx-xp',h)},[toast]);
@@ -5149,7 +5190,7 @@ function App(){
   const buildNexaCtx=()=>{const o={view,q:dq||''};if(detail){o.script={title:detail.title,game:detail.game&&detail.game.name,source:detail.source||(detail.isUser?'Community':'ScriptBlox'),verified:!!detail.verified,key:!!detail.key,keyless:!!detail.keyless,patched:!!detail.isPatched,views:detail.views||0,desc:String(detail.description||'').slice(0,500)};o.code=NX_PAGE.code||''}return o};
   const askNexa=text=>{nexaCtxRef.current=buildNexaCtx();setNexaAsk({id:Date.now(),text});go('ai')};
   const go=v=>{if(v==='ai')nexaCtxRef.current=buildNexaCtx();document.body.style.overflow='';if(typeof v==='string'&&v.indexOf('u:')===0){setPname(v.slice(2));setView('profile')}else setView(v);setDetail(null);setOpen(false);window.scrollTo(0,0)};
-  const introDone=c=>{try{sessionStorage.setItem('nx_intro','1')}catch(e){}setIntroSeen(true)};
+  const introDone=c=>{try{sessionStorage.setItem('nx_intro','1')}catch(e){}setIntroSeen(true);setMusicKick(k=>k+1);if(c==='login'||c==='signup'){setAuthTab(c);go('auth')}};
   const totalUnread=Object.keys(unread).reduce((n,k)=>n+(unread[k]||0),0);
   const grid=['home','trending','newest','views','rated','updated','verified','keyless','fav'].includes(view);
   const mode=view;
@@ -5167,7 +5208,7 @@ function App(){
       <div className="relative z-20 p-4 space-y-3">
         <div className="flex items-center gap-3"><button className="md:hidden text-white p-2 -ml-2" aria-label="Open menu" onClick={()=>setOpen(true)}><Ic n="menu" s={24}/></button>
           <div className="relative flex-1"><span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"><Ic n="search"/></span>
-            <input data-tut="search" ref={searchRef} value={q} onFocus={()=>setSf(true)} onBlur={()=>setTimeout(()=>setSf(false),150)} onChange={e=>{setQ(e.target.value);if(!grid)go('home')}} aria-label={tr("Search scripts")} placeholder={tr("Search scripts, games, or creators...")} className="w-full h-12 rounded-full bg-white text-slate-900 pl-12 pr-12 outline-none focus:ring-2 focus:ring-blue-500 focus:shadow-[0_0_20px_rgba(59,130,246,0.3)] placeholder:text-slate-500"/>
+            <input ref={searchRef} value={q} onFocus={()=>setSf(true)} onBlur={()=>setTimeout(()=>setSf(false),150)} onChange={e=>{setQ(e.target.value);if(!grid)go('home')}} aria-label={tr("Search scripts")} placeholder={tr("Search scripts, games, or creators...")} className="w-full h-12 rounded-full bg-white text-slate-900 pl-12 pr-12 outline-none focus:ring-2 focus:ring-blue-500 focus:shadow-[0_0_20px_rgba(59,130,246,0.3)] placeholder:text-slate-500"/>
             {q&&<button aria-label="Clear search" onClick={()=>setQ('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 p-2"><Ic n="x"/></button>}
             {sf&&!q&&hist.length>0&&<div className="absolute left-0 right-0 top-full mt-2 z-40 rounded-2xl p-3 cx-card" style={{background:'var(--side,#0a0f2c)'}} onPointerDown={e=>e.preventDefault()}><div className="flex items-center justify-between mb-2"><p className="text-xs text-slate-400">{tr("Recent searches")}</p><button onClick={()=>{setHist([]);store.set('nx_hist',[])}} className="text-xs" style={{color:'var(--ac)'}}>{tr("Clear")}</button></div><div className="flex flex-wrap gap-2">{hist.map(h=><button key={h} onClick={()=>{setQ(h);setSf(false);if(!grid)go('home')}} className="cx-chip inline-flex items-center gap-1.5"><Ic n="search" s={13}/>{h}</button>)}</div></div>}</div>
           <XpChip onClick={()=>go('rewards')}/>
@@ -5180,11 +5221,12 @@ function App(){
       <div className="flex justify-center gap-6 px-3 md:px-5"><div className="w-full max-w-3xl min-w-0 py-3 md:py-5">
         {!detail&&BANNERS[view]&&<Banner title={BANNERS[view][0]} sub={BANNERS[view][1]} hue={BANNERS[view][2]}/>}
         {detail?<Detail key={detail.slug} go={go} onProfile={n=>go('u:'+n)} s={detail} favs={favs} onFav={onFav} toast={toast} votes={votes} onVote={onVote} user={user} profile={profile} back={x=>x&&x.slug?openScript(x):closeDetail()}/>
-        :view==='ai'?<AiPage user={user} go={go} toast={toast} ask={nexaAsk} onAskDone={()=>setNexaAsk(null)} onOpen={openScript} ctxRef={nexaCtxRef} name={profile&&profile.username}/>:view==='community'?<CommunityPage user={user} profile={profile} presence={presence} myStatus={myStatus} setMyStatus={setMyStatus} go={go} toast={toast} unread={unread} markRead={markRead} setActiveCh={setActiveCh}/>:view==='quiz'?<QuizPage toast={toast}/>:view==='wallet'?<WalletPage user={user} profile={profile} acct={acct} refresh={refreshAcct} go={go} toast={toast}/>:view==='review'?((profile&&(profile.role==='owner'||profile.role==='developer'))?<ReviewPage toast={toast}/>:<Empty t="Not allowed" d="Only the owner and developers can open this page."/>):view==='rewards'?<RewardsPage toast={toast} profile={profile}/>:view==='account'?<AccountPage user={user} profile={profile} onProfile={setProfile} acct={acct} myStatus={myStatus} setMyStatus={setMyStatus} onAvatar={()=>setShowAvatar(true)} onLogout={()=>sb&&sb.auth.signOut()} go={go} toast={toast}/>:view==='settings'?<SettingsPage cfg={cfg} setCfg={setCfg} resetCfg={resetCfg} lang={lang} changeLang={changeLang} user={user} profile={profile} onProfile={setProfile} myStatus={myStatus} setMyStatus={setMyStatus} onAccount={()=>go(user?'account':'auth')} onAvatar={()=>setShowAvatar(true)} onLogout={()=>sb&&sb.auth.signOut()} favs={favs} onClearFavs={clearFavs} onClearRecent={clearRecent} onImport={importFavs} toast={toast}/>:view==='about'?<About/>:view==='download'?<DownloadPage toast={toast}/>:view==='donate'?<Donate/>:view==='admin'?<Admin/>:view==='auth'?<AuthPage key={authTab} user={user} go={go} initialTab={authTab}/>:view==='videos'?<ShortsFeed toast={toast} go={go}/>:view==='feed'?<FeedPage favs={favs} onFav={onFav} onOpen={openScript} votes={votes} onVote={onVote} toast={toast}/>:view==='games'?<GamesPage onPick={n=>{setQ(n);go('home')}}/>:view==='guide'?<GuidePage go={go}/>:view==='executors'?<ExecutorsPage/>:view==='legal'?<LegalPage/>:view==='chat'?<ChatPage user={user} profile={profile} go={go} toast={toast}/>:view==='upload'?<UploadHub user={user} profile={profile} go={go} toast={toast}/>:view==='dashboard'?<DashPage user={user} profile={profile} go={go} toast={toast}/>:view==='myscripts'?<MyScriptsPage user={user} profile={profile} go={go} toast={toast}/>:view==='appearance'?<AppearancePage profile={profile} go={go} toast={toast}/>:view==='profile'?<ProfilePage name={pname} go={go} onOpen={openScript} toast={toast} me={user}/>:view==='security'?<SecurityPage user={user} profile={profile} onProfile={setProfile} go={go} toast={toast}/>:view==='notfound'?<NotFoundPage go={go}/>:view==='cscripts'?<CommunityTabs favs={favs} onFav={onFav} onOpen={openScript} toast={toast} user={user} profile={profile}/>
+        :view==='ai'?<AiPage user={user} go={go} toast={toast} ask={nexaAsk} onAskDone={()=>setNexaAsk(null)} onOpen={openScript} ctxRef={nexaCtxRef} name={profile&&profile.username}/>:view==='community'?<CommunityPage user={user} profile={profile} presence={presence} myStatus={myStatus} setMyStatus={setMyStatus} go={go} toast={toast} unread={unread} markRead={markRead} setActiveCh={setActiveCh}/>:view==='quiz'?<QuizPage toast={toast}/>:view==='wallet'?<WalletPage user={user} profile={profile} acct={acct} refresh={refreshAcct} go={go} toast={toast}/>:view==='review'?((profile&&(profile.role==='owner'||profile.role==='developer'))?<ReviewPage toast={toast}/>:<Empty t="Not allowed" d="Only the owner and developers can open this page."/>):view==='rewards'?<RewardsPage toast={toast} profile={profile}/>:view==='account'?<AccountPage user={user} profile={profile} onProfile={setProfile} acct={acct} myStatus={myStatus} setMyStatus={setMyStatus} onAvatar={()=>setShowAvatar(true)} onLogout={()=>sb&&sb.auth.signOut()} go={go} toast={toast}/>:view==='settings'?<SettingsPage cfg={cfg} setCfg={setCfg} resetCfg={resetCfg} lang={lang} changeLang={changeLang} user={user} profile={profile} onProfile={setProfile} myStatus={myStatus} setMyStatus={setMyStatus} onAccount={()=>go(user?'account':'auth')} onAvatar={()=>setShowAvatar(true)} onLogout={()=>sb&&sb.auth.signOut()} favs={favs} onClearFavs={clearFavs} onClearRecent={clearRecent} onImport={importFavs} toast={toast}/>:view==='about'?<About/>:view==='download'?<DownloadPage toast={toast}/>:view==='donate'?<Donate/>:view==='admin'?<Admin/>:view==='auth'?<AuthPage key={authTab} user={user} go={go} initialTab={authTab}/>:view==='videos'?<ShortsFeed toast={toast} go={go}/>:view==='feed'?<FeedPage favs={favs} onFav={onFav} onOpen={openScript} votes={votes} onVote={onVote} toast={toast}/>:view==='games'?<GamesPage onPick={n=>{setQ(n);go('home')}}/>:view==='guide'?<GuidePage go={go}/>:view==='executors'?<ExecutorsPage/>:view==='status'?<StatusPage/>:view==='legal'?<LegalPage/>:view==='chat'?<ChatPage user={user} profile={profile} go={go} toast={toast}/>:view==='upload'?<UploadHub user={user} profile={profile} go={go} toast={toast}/>:view==='dashboard'?<DashPage user={user} profile={profile} go={go} toast={toast}/>:view==='myscripts'?<MyScriptsPage user={user} profile={profile} go={go} toast={toast}/>:view==='appearance'?<AppearancePage profile={profile} go={go} toast={toast}/>:view==='profile'?<ProfilePage name={pname} go={go} onOpen={openScript} toast={toast} me={user}/>:view==='security'?<SecurityPage user={user} profile={profile} onProfile={setProfile} go={go} toast={toast}/>:view==='notfound'?<NotFoundPage go={go}/>:view==='cscripts'?<CommunityTabs favs={favs} onFav={onFav} onOpen={openScript} toast={toast} user={user} profile={profile}/>
         :<div className="page">{view==='home'&&!dq&&<div className="sheen relative overflow-hidden rounded-2xl mb-6 glass p-8 md:p-10 min-h-[190px]"><HeroArt/><div className="absolute inset-0 bg-gradient-to-r from-[#0a0f2c]/85 via-[#0a0f2c]/40 to-transparent"/><div className="relative"><h1 className="hd text-3xl md:text-4xl font-bold text-white">{tr("Discover")} <span className="gradtext">{tr("Roblox scripts")}</span> {tr("instantly")}</h1><p className="text-slate-300 mt-2">{tr("Browse thousands of free scripts. Fast, clean, ad-supported.")}</p></div></div>}
           {view==='home'&&!dq&&<DailyPick cfg={cfg} onOpen={openScript}/>}
           {view==='home'&&!dq&&recent.length>0&&<RecentStrip items={recent} onOpen={openScript}/>}
           {mode==='fav'&&<CollectionsBar sel={collSel} setSel={setCollSel}/>}
+          {mode==='fav'&&!collSel&&<TryLaterCard user={user} onOpen={openScript} toast={toast}/>}
           <Grid cfg={cfg} mode={mode} query={dq} filter={filter} favs={favs} onFav={onFav} onOpen={openScript} toast={toast} refine={mode==='fav'?null:refine} listOverride={mode==='fav'&&collSel?(((clGet().find(c=>c.id===collSel))||{}).items||[]):null}/></div>}
         <div className="mt-8 flex justify-center"><AdSlot kind="wide" label="bottom"/></div>
       </div>
@@ -5199,7 +5241,7 @@ function App(){
     <MainMenu open={open} onClose={()=>setOpen(false)} go={go} user={user} profile={profile} canReview={!!(profile&&(profile.role==='owner'||profile.role==='developer'))} onLogout={()=>{if(sb)sb.auth.signOut()}}/>
     <OfflineBar/>
     <FilterPanel open={fp} onClose={()=>setFp(false)} view={view} go={go} filter={filter} setFilter={setFilter} refine={refine} setRefine={setRefine} cfg={cfg} setCfg={setCfg} hasQuery={!!dq}/>
-    {tour&&<Tutorial auto={tourAuto} onClose={closeTour}/>}
+    {tour&&<WelcomeTour onClose={closeTour}/>}
     {dlPop&&!tour&&view!=='download'&&<DownloadPopup onClose={()=>setDlPop(false)} onGo={()=>{setDlPop(false);go('download')}} onNever={()=>{store.set('nx_dl_never',true);setDlPop(false)}}/>}
     {user&&<SecurityGate user={user} profile={profile} toast={toast}/>}
     {view!=='ai'&&view!=='community'&&view!=='chat'&&!open&&<NexaDock ctx={detail?{script:true,view}:{view,q:dq}} name={profile&&profile.username} onAsk={askNexa}/>}
@@ -5207,7 +5249,7 @@ function App(){
     <BottomNav view={view} go={go} onMenu={()=>setOpen(true)}/>
     <ScrollTop/>
     <MusicPlayer kick={musicKick} toast={toast} lift={view==='community'||view==='chat'}/>
-    {authReady&&!user&&!introSeen&&<Intro onChoice={introDone}/>}
+    {authReady&&!user&&!introSeen&&<Intro lang={lang} onLang={changeLang} onChoice={introDone}/>}
     {user&&profile&&showAvatar&&<AvatarModal user={user} profile={profile} onSaved={q=>setProfile(q)} onClose={()=>setShowAvatar(false)}/>}
     {user&&profileState==='missing'&&<UsernameModal user={user} onSaved={p=>{setProfile(p);setProfileState('ready')}}/>}
     <div className="fixed top-4 right-4 z-[70] space-y-2 pointer-events-none" aria-live="polite">{toasts.map(t=><div key={t.id} className={'toast glass rounded-lg px-4 py-3 text-sm pointer-events-auto '+(t.k==='ok'?'bg-green-500/20 border-green-400/40':t.k==='info'?'bg-blue-500/25 border-blue-400/40':'bg-red-500/20 border-red-400/40')}>{t.m}</div>)}</div>
