@@ -1022,7 +1022,7 @@ function Grid({mode,query,filter,favs,onFav,onOpen,toast,cfg,refine,listOverride
   const C=cfg||DEFAULT_CFG;
   const exact=!!(query&&refine&&refine.exact);
   const me=useMyExec();const hideMe=!!(me&&me.hide);
-  const key=[mode,query,filter,C.mode,C.perPage,C.hidePatched,exact,hideMe?me.name:''].join('|');const keyRef=useRef(key);
+  const key=[mode,query,filter,C.mode,C.perPage,C.hidePatched,exact,hideMe?me.name:''].join('|');const keyRef=useRef(key);const proxyOnly=useRef(false);
   const url=useCallback(p=>{
     if(mode==='fav')return null;
     // filters are applied by the API (no client-side filtering)
@@ -1033,10 +1033,11 @@ function Grid({mode,query,filter,favs,onFav,onOpen,toast,cfg,refine,listOverride
     if(filter==='hub'){const hs={newest:'newest',rated:'rated',updated:'newest'}[mode]||'views';return p===1?`/api/filter?filter=hub&sort=${hs}&pages=3`:null}
     if(mode==='trending'&&p===1)return '/api/trending?mode='+C.mode+max;
     const m={trending:'&sortBy=views&order=desc',newest:'&sortBy=createdAt&order=desc',updated:'&sortBy=updatedAt&order=desc',views:'&sortBy=views&order=desc',rated:'&sortBy=likeCount&order=desc',verified:'&verified=1',keyless:'&keyless=1',home:''}[mode]||'';
+    if(proxyOnly.current&&mode==='home')return `/api/fetch?page=${p}&mode=${C.mode}${max}`;   // backup when /api/all-scripts is down
     return `/api/all-scripts?browse=1&page=${p}&mode=${C.mode}${m}${f}${pat}${max}`;
   },[mode,query,filter,C.mode,C.perPage,C.hidePatched,exact]);
   useEffect(()=>{
-    keyRef.current=key;if(ac.current)ac.current.abort();
+    keyRef.current=key;proxyOnly.current=false;if(ac.current)ac.current.abort();
     seen.current=new Set();pageRef.current=1;moreRef.current=mode!=='fav';busy.current=false;
     setItems([]);setMore(moreRef.current);setLoading(false);setErr(false);depth.current=0;
     return()=>{if(ac.current)ac.current.abort()};
@@ -1050,7 +1051,7 @@ function Grid({mode,query,filter,favs,onFav,onOpen,toast,cfg,refine,listOverride
     if(hideMe&&execBlocked(x,me))return false;
     return true;
   },[filter,mode,C.hidePatched,hideMe,me]);
-  const FALLBACK={views:'/api/views?pages=1',rated:'/api/rated?pages=1',newest:'/api/newest?pages=1'};
+  const FALLBACK={views:'/api/views?pages=1',rated:'/api/rated?pages=1',newest:'/api/newest?pages=1',home:'/api/fetch?page=1&mode='+C.mode+'&max='+C.perPage};
   const load=useCallback(async()=>{
     if(busy.current||!moreRef.current)return;
     const u=url(pageRef.current);if(!u)return;
@@ -1061,12 +1062,12 @@ function Grid({mode,query,filter,favs,onFav,onOpen,toast,cfg,refine,listOverride
       try{d=await api(u,ac.current.signal,{immediate:pageRef.current===1,timeout:15000})}
       catch(e){
         if(e.name==='AbortError'||pageRef.current!==1||!FALLBACK[mode]||query||filter!=='all')throw e;
-        log('primary endpoint failed, trying fallback',FALLBACK[mode]);d=await api(FALLBACK[mode],ac.current.signal,{immediate:true,timeout:15000});
+        log('primary endpoint failed, trying fallback',FALLBACK[mode]);if(mode==='home')proxyOnly.current=true;d=await api(FALLBACK[mode],ac.current.signal,{immediate:true,timeout:15000});
       }
       if(myKey!==keyRef.current)return;
       const r=pick(d);let list=r.list;
       if(!list.length&&pageRef.current===1&&FALLBACK[mode]&&!query&&filter==='all'){
-        log('empty result, trying fallback',FALLBACK[mode]);const d2=await api(FALLBACK[mode],ac.current.signal,{immediate:true,timeout:15000});if(myKey!==keyRef.current)return;list=pick(d2).list;
+        log('empty result, trying fallback',FALLBACK[mode]);if(mode==='home')proxyOnly.current=true;const d2=await api(FALLBACK[mode],ac.current.signal,{immediate:true,timeout:15000});if(myKey!==keyRef.current)return;list=pick(d2).list;
       }
       const raw=list.length;
       list=list.filter(okItem);
@@ -1652,6 +1653,7 @@ const Tutorial=({onClose})=>{
           const list=[].slice.call(document.querySelectorAll('article.card'));
           let el=null;
           for(let i=0;i<list.length;i++){if(vis(list[i].getBoundingClientRect())){el=list[i];break}}
+          if(!el){const sd=q1('[data-tut="sotd"]');if(sd&&vis(sd.getBoundingClientRect()))el=sd}   // fallback: Script of the day when the list has not loaded
           if(el){const r=el.getBoundingClientRect();put(r.left+r.width/2,r.top+r.height*0.55)}
           else{
             setPos(null);
@@ -2679,7 +2681,7 @@ function DailyPick({onOpen,cfg}){
   useEffect(()=>{let dead=false;api('/api/fetch?page=1&mode='+mode+'&sortBy=views&order=desc&max=20',undefined,{immediate:true}).then(d=>{const l=pick(d).list;if(!dead&&l.length)setS(l[dayNum()%l.length])}).catch(()=>{});return()=>{dead=true}},[mode]);
   if(!s)return null;
   const open=()=>{if(!got){store.set('nx_pick_day',todayStr());setGot(true);bumpXp(5)}onOpen(s)};
-  return <button onClick={open} aria-label={s.title} className="w-full text-left mb-5 glass rounded-2xl p-3 flex gap-3 items-center glow-card">
+  return <button data-tut="sotd" onClick={open} aria-label={s.title} className="w-full text-left mb-5 glass rounded-2xl p-3 flex gap-3 items-center glow-card">
     <span className="shrink-0 rounded-xl overflow-hidden" style={{width:112}}><Thumb s={s} sm/></span>
     <span className="min-w-0 flex-1 block"><span className="text-[11px] font-semibold text-amber-300 flex items-center gap-1"><Ic n="star" s={12} fill/>{tr('Script of the day')}{!got&&<span className="ml-1 text-green-300">+5 XP</span>}</span>
       <span className="block text-sm font-semibold text-white line-clamp-2">{s.title}</span><span className="block text-xs text-slate-400 line-clamp-1">{s.game&&s.game.name}</span></span></button>;
