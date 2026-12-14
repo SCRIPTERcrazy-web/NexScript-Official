@@ -689,7 +689,7 @@ if(/^\/(s\/[^/]+\/)?script\//.test(location.pathname))v='detail';
 if(window.NXScene){NXScene.setMode(m);NXScene.set(v)}
 var t=document.getElementById('tint');if(t){t.style.setProperty('--t1','rgba(59,130,246,.22)');t.style.setProperty('--t2','rgba(139,92,246,.18)');t.style.opacity='1'}})();
 </script>
-<div id="root" class="relative z-10"></div>
+<div id="root" class="relative z-10"><main style="padding:24px;max-width:720px;margin:0 auto"><h1 style="font-size:28px;font-weight:700;color:#fff">NexScript - Roblox Script Hub</h1><p>NexScript is a free Roblox script discovery tool. Search, browse and copy scripts for your favorite games.</p><nav><a href="/trending">Trending scripts</a> &middot; <a href="/newest">Newest scripts</a> &middot; <a href="/rated">Top rated scripts</a></nav><noscript><p>Please enable JavaScript to search and copy Roblox scripts.</p></noscript></main></div>
 <script type="text/babel">
 const {useState,useEffect,useLayoutEffect,useRef,useCallback,useMemo}=React;
 const useIso=typeof window!=='undefined'?useLayoutEffect:useEffect;
@@ -808,6 +808,16 @@ async function api(path,signal,opt){
     if(t<MAX-1) await sleep(delay);
   }
   throw new Error(kind==='429'?'Rate limited':'Network error');
+}
+// Resolves with the primary result, but if it is slow (>ms) takes the backup as soon as the backup answers. Used so crawlers and slow networks see content fast.
+function raceFirst(pri,fb,ms){
+  return new Promise((res,rej)=>{
+    let done=false,pErr=null,fOk=false,fVal,fErr=null,late=false;
+    const fin=v=>{if(!done){done=true;res(v)}};
+    pri.then(v=>fin({d:v,fb:false}),e=>{pErr=e;if(fOk)fin({d:fVal,fb:true});else if(fErr)rej(pErr)});
+    fb.then(v=>{fOk=true;fVal=v;if(pErr||late)fin({d:v,fb:true})},e=>{fErr=e;if(pErr&&!done)rej(pErr)});
+    setTimeout(()=>{late=true;if(fOk)fin({d:fVal,fb:true})},ms);
+  });
 }
 const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const abs=u=>!u?null:u.startsWith('/')?API+u:u;
@@ -1013,7 +1023,7 @@ function Grid({mode,query,filter,favs,onFav,onOpen,toast,cfg,refine,listOverride
   const C=cfg||DEFAULT_CFG;
   const exact=!!(query&&refine&&refine.exact);
   const me=useMyExec();const hideMe=!!(me&&me.hide);
-  const key=[mode,query,filter,C.mode,C.perPage,C.hidePatched,exact,hideMe?me.name:''].join('|');const keyRef=useRef(key);
+  const key=[mode,query,filter,C.mode,C.perPage,C.hidePatched,exact,hideMe?me.name:''].join('|');const keyRef=useRef(key);const proxyOnly=useRef(false);
   const url=useCallback(p=>{
     if(mode==='fav')return null;
     // filters are applied by the API (no client-side filtering)
@@ -1024,10 +1034,11 @@ function Grid({mode,query,filter,favs,onFav,onOpen,toast,cfg,refine,listOverride
     if(filter==='hub'){const hs={newest:'newest',rated:'rated',updated:'newest'}[mode]||'views';return p===1?`/api/filter?filter=hub&sort=${hs}&pages=3`:null}
     if(mode==='trending'&&p===1)return '/api/trending?mode='+C.mode+max;
     const m={trending:'&sortBy=views&order=desc',newest:'&sortBy=createdAt&order=desc',updated:'&sortBy=updatedAt&order=desc',views:'&sortBy=views&order=desc',rated:'&sortBy=likeCount&order=desc',verified:'&verified=1',keyless:'&keyless=1',home:''}[mode]||'';
+    if(proxyOnly.current&&mode==='home')return `/api/fetch?page=${p}&mode=${C.mode}${max}`;   // backup when /api/all-scripts is down
     return `/api/all-scripts?browse=1&page=${p}&mode=${C.mode}${m}${f}${pat}${max}`;
   },[mode,query,filter,C.mode,C.perPage,C.hidePatched,exact]);
   useEffect(()=>{
-    keyRef.current=key;if(ac.current)ac.current.abort();
+    keyRef.current=key;proxyOnly.current=false;if(ac.current)ac.current.abort();
     seen.current=new Set();pageRef.current=1;moreRef.current=mode!=='fav';busy.current=false;
     setItems([]);setMore(moreRef.current);setLoading(false);setErr(false);depth.current=0;
     return()=>{if(ac.current)ac.current.abort()};
@@ -1041,7 +1052,7 @@ function Grid({mode,query,filter,favs,onFav,onOpen,toast,cfg,refine,listOverride
     if(hideMe&&execBlocked(x,me))return false;
     return true;
   },[filter,mode,C.hidePatched,hideMe,me]);
-  const FALLBACK={views:'/api/views?pages=1',rated:'/api/rated?pages=1',newest:'/api/newest?pages=1'};
+  const FALLBACK={views:'/api/views?pages=1',rated:'/api/rated?pages=1',newest:'/api/newest?pages=1',home:'/api/fetch?page=1&mode='+C.mode+'&max='+C.perPage};
   const load=useCallback(async()=>{
     if(busy.current||!moreRef.current)return;
     const u=url(pageRef.current);if(!u)return;
@@ -1049,15 +1060,21 @@ function Grid({mode,query,filter,favs,onFav,onOpen,toast,cfg,refine,listOverride
     busy.current=true;setLoading(true);setErr(false);ac.current=new AbortController();
     try{
       let d;
+      if(mode==='home'&&pageRef.current===1&&!query&&filter==='all'&&!proxyOnly.current){
+        const sig=ac.current.signal;
+        const res=await raceFirst(api(u,sig,{immediate:true,timeout:15000}),api(FALLBACK.home,sig,{immediate:true,timeout:15000}),2500);
+        if(res.fb){proxyOnly.current=true;log('home list: proxy backup answered first')}
+        d=res.d;
+      }else
       try{d=await api(u,ac.current.signal,{immediate:pageRef.current===1,timeout:15000})}
       catch(e){
         if(e.name==='AbortError'||pageRef.current!==1||!FALLBACK[mode]||query||filter!=='all')throw e;
-        log('primary endpoint failed, trying fallback',FALLBACK[mode]);d=await api(FALLBACK[mode],ac.current.signal,{immediate:true,timeout:15000});
+        log('primary endpoint failed, trying fallback',FALLBACK[mode]);if(mode==='home')proxyOnly.current=true;d=await api(FALLBACK[mode],ac.current.signal,{immediate:true,timeout:15000});
       }
       if(myKey!==keyRef.current)return;
       const r=pick(d);let list=r.list;
       if(!list.length&&pageRef.current===1&&FALLBACK[mode]&&!query&&filter==='all'){
-        log('empty result, trying fallback',FALLBACK[mode]);const d2=await api(FALLBACK[mode],ac.current.signal,{immediate:true,timeout:15000});if(myKey!==keyRef.current)return;list=pick(d2).list;
+        log('empty result, trying fallback',FALLBACK[mode]);if(mode==='home')proxyOnly.current=true;const d2=await api(FALLBACK[mode],ac.current.signal,{immediate:true,timeout:15000});if(myKey!==keyRef.current)return;list=pick(d2).list;
       }
       const raw=list.length;
       list=list.filter(okItem);
