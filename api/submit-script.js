@@ -4,8 +4,21 @@
 //
 // Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SERVICE_ROLE_KEY (secret),
 //      ALLOWED_ORIGIN (optional), DISCORD_CLIENT_ID (optional gate), DISCORD_MIN_AGE_DAYS (optional)
+const crypto = require('crypto');
 const MAX_PER_DAY = 5;
 const STRIKES_TO_BAN = 2;
+
+// Own captcha: GET gives a signed timestamp, POST must return it with a human-looking tap.
+// It stops simple bots only; the tap numbers come from the browser and a written-for-us bot could fake them.
+const sign = (uid, ts) => crypto.createHmac('sha256', process.env.SUPABASE_SERVICE_ROLE_KEY).update(`tap:${uid}:${ts}`).digest('hex').slice(0, 32);
+function humanTap(uid, token) {
+  const [ch, ms, dx, dy] = String(token || '').split('|');
+  const [ts, sig] = String(ch || '').split('.');
+  const age = Date.now() - Number(ts);
+  if (!ts || sig !== sign(uid, ts) || !(age >= 1500 && age <= 600000)) return false;
+  if (dx === undefined || dy === undefined || !(Number(ms) >= 350)) return false;
+  return Math.abs(Number(dx)) >= 2 || Math.abs(Number(dy)) >= 2;
+}
 
 // Every hit goes to the reviewer and stops auto-approval (a human still decides).
 const RULES = [
@@ -32,10 +45,10 @@ function scan(script) {
 
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== 'POST' && req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
   const allowed = process.env.ALLOWED_ORIGIN;
   if (allowed && req.headers.origin && req.headers.origin !== allowed) return res.status(403).json({ error: 'Forbidden' });
   if (Number(req.headers['content-length'] || 0) > 200000) return res.status(413).json({ error: 'Request too large' });
@@ -55,6 +68,12 @@ module.exports = async function handler(req, res) {
   if (!user || !user.id) return res.status(401).json({ error: 'Please log in first.' });
   if (!user.email_confirmed_at) return res.status(403).json({ error: 'Please confirm your email before uploading.' });
 
+  if (req.method === 'GET') {
+    res.setHeader('Cache-Control', 'no-store');
+    const ts = Date.now();
+    return res.status(200).json({ challenge: `${ts}.${sign(user.id, ts)}` });
+  }
+
   // 2) validate input
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
@@ -72,6 +91,8 @@ module.exports = async function handler(req, res) {
   if (info.length < 1 || info.length > 120) return res.status(400).json({ error: 'Information must be 1-120 characters.' });
   if (description.length > 1000) return res.status(400).json({ error: 'Description is too long (max 1000).' });
   if (script.length < 1 || script.length > 50000) return res.status(400).json({ error: 'Script must be 1-50000 characters.' });
+
+  if (!humanTap(user.id, body.captchaToken)) return res.status(400).json({ error: 'Human check failed. Please tap the button again.' });
 
   const sbHeaders = { apikey: SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' };
 
