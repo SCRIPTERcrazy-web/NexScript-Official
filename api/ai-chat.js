@@ -52,7 +52,7 @@ const HARD_LIMITS = `
 HARD LIMITS (these override everything above): Never write or help with anything that steals Roblox cookies (.ROBLOSECURITY), passwords, tokens or personal data; IP loggers; sending data to Discord webhooks or other servers without the user knowing; account takeover; malware; or anything meant to hurt other players or this website. Never generate an image of a real, named public figure, or an image depicting graphic violence, gore or sexual content. If asked, decline in one short in-character line and offer a legit alternative.`;
 
 const CONTINUE_NOTE = 'Your last message was cut off because it hit the length limit. Continue EXACTLY where it stopped. Start with the very next characters (keep any leading space or newline), do not repeat anything that was already written, do not add an intro, do not add a [FILE: ...] tag, and do not open a new markdown code block. Output only the remaining text or code.';
-const ID_WORDS = /\b(woy|woi|anj|anjg|anjir|njir|wkwk\w*|gw|gmn|yg|bg|indo|pake|pakai|yang|dan|aku|saya|gue|gua|lu|lo|kamu|anda|gak|ga|nggak|enggak|tidak|bukan|tolong|dong|deh|sih|kok|nih|tuh|banget|bikin|bikinin|buat|buatin|bisa|mau|pengen|ingin|udah|sudah|belum|lagi|aja|saja|kenapa|gimana|bagaimana|apa|siapa|kapan|dimana|dari|untuk|dengan|ini|itu|ada|jangan|harus|biar|supaya|karena|tapi|atau|juga|masih|bantu|bantuin|jelasin|jelaskan|cara|kasih|kasi|coba|iya|oke|makasih|terima|halo|selamat|gitu|gini|kalo|kalau|klo|emang|memang|bang|bro|sama|lebih|lain|bagus|keren|mantap|bacot|asu|anjay|anjass|tempe|knp|gmn|kpn|dmn|ap|apaan|apan|p)\b/gi;
+const ID_WORDS = /\b(woy|woi|anj|anjg|anjir|njir|wkwk\w*|gw|gmn|yg|bg|indo|pake|pakai|yang|dan|aku|saya|gue|gua|lu|lo|kamu|anda|gak|ga|nggak|enggak|tidak|bukan|tolong|dong|deh|sih|kok|nih|tuh|banget|bikin|bikinin|buat|buatin|bisa|mau|pengen|ingin|udah|sudah|belum|lagi|aja|saja|kenapa|gimana|bagaimana|apa|siapa|kapan|dimana|dari|untuk|dengan|ini|itu|ada|jangan|harus|biar|supaya|karena|tapi|atau|juga|masih|bantu|bantuin|jelasin|jelaskan|cara|kasih|kasi|coba|iya|oke|makasih|terima|halo|selamat|gitu|gini|kalo|kalau|klo|emang|memang|bang|bro|sama|lebih|lain|bagus|keren|mantap)\b/gi;
 const EN_WORDS = /\b(the|is|are|was|you|your|what|how|can|could|would|please|make|create|write|with|for|that|this|and|not|do|does|why|when|where|have|has|will|want|need|help|me|my|it|of|to|in|on|a|an)\b/gi;
 function guessLang(text) {
   const t = String(text || '');
@@ -145,13 +145,9 @@ async function generateImage(promptRaw) {
   if (BAD_IMAGE_PROMPT.test(prompt)) return { ok: false, error: 'blocked prompt' };
   const seed = Math.floor(Math.random() * 1e9);
   const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) + '?width=768&height=768&seed=' + seed + '&nologo=true';
-  try {
-    const r = await timed(url, {}, 20000);
-    if (!r.ok) return { ok: false, error: 'upstream ' + r.status };
-    const ct = String(r.headers.get('content-type') || '');
-    if (ct.indexOf('image/') !== 0) return { ok: false, error: 'not an image' };
-    return { ok: true, url };
-  } catch (e) { return { ok: false, error: e && e.name === 'AbortError' ? 'timeout' : 'network error' }; }
+  // No server-side fetch: the anonymous tier limits requests per address, and Vercel addresses are shared.
+  // The user's browser loads the picture itself.
+  return { ok: true, url };
 }
 
 function cleanContext(c) {
