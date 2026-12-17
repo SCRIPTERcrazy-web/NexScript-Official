@@ -2,14 +2,33 @@
 // Accepts a script upload only from a logged-in Supabase user (no captcha).
 // The script is saved as "pending" and appears publicly after you approve it in Supabase.
 //
-// Environment variables (Vercel > Project > Settings > Environment Variables):
-//   SUPABASE_URL                e.g. https://xxxx.supabase.co
-//   SUPABASE_PUBLISHABLE_KEY    your publishable key (sb_publishable_...)
-//   SUPABASE_SERVICE_ROLE_KEY   SECRET. Only ever stored here, never in the website code or in chat.
-//   ALLOWED_ORIGIN              (optional) https://scriptercrazy-web.github.io
-//   DISCORD_CLIENT_ID           (optional) when set, uploads need a verified Discord (see api/scripts.js, fn=discord)
-//   DISCORD_MIN_AGE_DAYS        (optional) minimum Discord account age, same value as in api/scripts.js
-const MAX_PER_HOUR = 5;
+// Env: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SERVICE_ROLE_KEY (secret),
+//      ALLOWED_ORIGIN (optional), DISCORD_CLIENT_ID (optional gate), DISCORD_MIN_AGE_DAYS (optional)
+const MAX_PER_DAY = 5;
+const STRIKES_TO_BAN = 2;
+
+// Every hit goes to the reviewer and stops auto-approval (a human still decides).
+const RULES = [
+  ['cookie', /ROBLOSECURITY|GetAuthTicket|CookiesService|_\|WARNING:-DO-NOT-SHARE/i],
+  ['webhook', /discord(app)?\.com\/api\/webhooks|webhook\.site|grabify|iplogger|requestbin|hooks\.slack\.com|api\.telegram\.org\/bot|pipedream\.net/i],
+  ['robux-scam', /free\s*robux|robux\s*generator|robux\s*hack/i],
+  ['ip-lookup', /ipify|ip-api\.com|ipinfo\.io|checkip\.|myip\.|whatismyip/i],
+  ['password', /(password|passwd|2fa|auth\s*code)\s*[=:]/i],
+  ['web-request', /\b(syn\.request|http_request|http\.request|request)\s*\(\s*\{|HttpPost|PostAsync/],
+  ['system', /os\.execute|io\.popen|io\.open/],
+  ['remote-code', /loadstring[\s\S]{0,200}HttpGet|HttpGet[\s\S]{0,200}loadstring/i],
+  ['require-id', /\brequire\s*\(\s*\d{5,}/],
+  ['game-ui', /CoreGui|gethui/],
+  ['hidden-tricks', /getfenv|setfenv|debug\.getupvalue/],
+  ['files', /writefile|delfile|appendfile/],
+];
+function scan(script) {
+  const flags = RULES.filter(([, re]) => re.test(script)).map(([n]) => n);
+  if (/UserId|DisplayName|LocalPlayer\.Name/.test(script) && /HttpPost|PostAsync|request\s*\(|HttpGet\s*\([^\n]*\.\./.test(script)) flags.push('player-data');
+  const escapes = (script.match(/\\\d{2,3}/g) || []).length;
+  if (escapes > 200 || /Luraph|IronBrew|MoonSec/i.test(script) || script.split('\n').some((l) => l.length > 3000)) flags.push('obfuscated');
+  return flags;
+}
 
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGIN || '*');
@@ -17,15 +36,12 @@ module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  // when ALLOWED_ORIGIN is set, only our own website may call this
   const allowed = process.env.ALLOWED_ORIGIN;
   if (allowed && req.headers.origin && req.headers.origin !== allowed) return res.status(403).json({ error: 'Forbidden' });
   if (Number(req.headers['content-length'] || 0) > 200000) return res.status(413).json({ error: 'Request too large' });
 
   const { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SERVICE_ROLE_KEY } = process.env;
-  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
-    return res.status(500).json({ error: 'Server not configured' });
-  }
+  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY || !SUPABASE_SERVICE_ROLE_KEY) return res.status(500).json({ error: 'Server not configured' });
 
   // 1) must be logged in
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
@@ -46,7 +62,6 @@ module.exports = async function handler(req, res) {
   const str = (v) => (typeof v === 'string' ? v.trim() : '');
   const name = str(body.name), info = str(body.info), description = str(body.description), script = str(body.script);
   const author = str(body.author).slice(0, 30) || 'Anonymous';
-  // optional cover image: only a file this user uploaded to our own public storage bucket is accepted
   let coverUrl = null;
   const cover = str(body.cover);
   if (cover) {
@@ -60,8 +75,7 @@ module.exports = async function handler(req, res) {
 
   const sbHeaders = { apikey: SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' };
 
-  // 3) Discord gate: only active when DISCORD_CLIENT_ID is set. The account must be linked, the Discord email
-  //    verified and the user must be in our server (checked when linking, see api/scripts.js fn=discord).
+  // 3) Discord gate: only active when DISCORD_CLIENT_ID is set
   if (process.env.DISCORD_CLIENT_ID) {
     let okDiscord = false;
     try {
@@ -75,20 +89,20 @@ module.exports = async function handler(req, res) {
     if (!okDiscord) return res.status(403).json({ error: 'Verify your Discord first: link your account and join our server.', code: 'discord' });
   }
 
-  // 4) rate limit per user
-  try {
-    const since = new Date(Date.now() - 3600e3).toISOString();
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/user_scripts?user_id=eq.${user.id}&created_at=gte.${encodeURIComponent(since)}&select=id&limit=${MAX_PER_HOUR}`, { headers: sbHeaders });
-    const rows = r.ok ? await r.json() : [];
-    if (rows.length >= MAX_PER_HOUR) return res.status(429).json({ error: 'Too many uploads. Try again in an hour.' });
-  } catch { /* if the check fails, continue */ }
+  // 4) daily limit, and upload ban after repeated rejected stealer scripts
+  const count = async (query) => {
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/user_scripts?user_id=eq.${user.id}&${query}&select=id&limit=10`, { headers: sbHeaders });
+      return r.ok ? (await r.json()).length : 0;
+    } catch { return 0; }
+  };
+  const since = new Date(Date.now() - 864e5).toISOString();
+  if (await count(`created_at=gte.${encodeURIComponent(since)}`) >= MAX_PER_DAY) return res.status(429).json({ error: 'Daily upload limit reached. Try again tomorrow.' });
+  if (await count('status=eq.rejected&or=(flags.ilike.*cookie*,flags.ilike.*webhook*)') >= STRIKES_TO_BAN) return res.status(403).json({ error: 'Uploading is disabled for this account.' });
 
-  // scan for things that steal Roblox accounts or leak data (a human still decides)
-  const flags = [];
-  if (/ROBLOSECURITY|GetAuthTicket|CookiesService/i.test(script)) flags.push('cookie');
-  if (/discord(app)?\.com\/api\/webhooks|webhook\.site|grabify|iplogger|requestbin/i.test(script)) flags.push('webhook');
+  const flags = scan(script);
 
-  // owner and developers are trusted: their uploads go live right away
+  // owner and developers go live right away, unless something was flagged
   let status = 'pending';
   try {
     const pr = await fetch(`${SUPABASE_URL}/rest/v1/profiles?user_id=eq.${user.id}&select=role`, { headers: sbHeaders });
@@ -96,7 +110,7 @@ module.exports = async function handler(req, res) {
     if (prow[0] && (prow[0].role === 'owner' || prow[0].role === 'developer') && !flags.length) status = 'approved';
   } catch { /* keep pending */ }
 
-  // 5) save (if the cover_url column does not exist yet, save without the cover instead of failing)
+  // 5) save (without the cover if that column does not exist yet)
   const row = { user_id: user.id, name, info, description, script, author, status, flags: flags.join(',') || null };
   const insert = (r) => fetch(`${SUPABASE_URL}/rest/v1/user_scripts`, { method: 'POST', headers: { ...sbHeaders, Prefer: 'return=minimal' }, body: JSON.stringify(r) });
   try {
