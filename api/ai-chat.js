@@ -15,7 +15,7 @@ if (!G || typeof G.cors !== 'function') {
 }
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const MODELS = (process.env.GROQ_MODELS || 'openai/gpt-oss-20b,llama-3.3-70b-versatile,openai/gpt-oss-120b,llama-3.1-8b-instant')
+const MODELS = (process.env.GROQ_MODELS || 'openai/gpt-oss-20b,openai/gpt-oss-120b')
   .split(',').map(s => s.trim()).filter(Boolean);
 const MAX_OUT = Math.max(512, Number(process.env.AI_MAX_TOKENS) || 4096);
 const MAX_IN_CHARS = 9000;
@@ -377,7 +377,7 @@ module.exports = async function handler(req, res) {
   if (!messages) return res.status(400).json({ error: 'Invalid message.', code: 'bad_request' });
   const L = pickLang(messages, lang);
   const ctx = cont ? null : cleanContext(body.context);
-  const system = PERSONA + langHint(L.lang, L.sure) + contextBlock(ctx) + HARD_LIMITS + (L.sure ? langRemind(L.lang) : '');
+  const system = PERSONA + langHint(L.lang, L.sure) + contextBlock(ctx) + require('../lib/nexa-style.js') + HARD_LIMITS + (L.sure ? langRemind(L.lang) : '');
   let sendMessages = messages.concat(cont ? [{ role: 'user', content: CONTINUE_NOTE }] : []);
 
   const deadline = Date.now() + 28000;
